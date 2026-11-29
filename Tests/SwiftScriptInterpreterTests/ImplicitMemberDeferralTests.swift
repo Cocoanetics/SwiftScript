@@ -38,6 +38,14 @@ struct ImplicitMemberDeferralTests {
                 }
                 return .string(id)
             }
+            i.bridges["static let Flags.command"] = .staticValue(
+                .enumValue(typeName: "Flags", caseName: "command", associatedValues: []))
+            i.bridges["func Query.typeKey()"] = .method { _, args in
+                .array(args)
+            }
+            i.bridges["func Query.reject()"] = .method { _, _ in
+                throw RuntimeError.invalid("unsupported flags")
+            }
         }
     }
 
@@ -59,6 +67,111 @@ struct ImplicitMemberDeferralTests {
             Query().descendants(matching: .button).identifier
             """#)
         #expect(r == .string("root/button"))
+    }
+
+    // MARK: - Array-literal arguments (issue #23)
+
+    @Test func arrayMembersDeferToBridge() async throws {
+        let interp = Interpreter()
+        interp.registerOnImport("FakeQuery", module: FakeQueryModule())
+        let r = try await interp.eval(#"""
+            import FakeQuery
+            let app = Query()
+            app.typeKey("g", modifierFlags: [.command, .shift])
+            """#)
+        #expect(r == .array([.string("g"), .array([
+            .enumValue(typeName: "", caseName: "command", associatedValues: []),
+            .enumValue(typeName: "", caseName: "shift", associatedValues: []),
+        ])]))
+    }
+
+    @Test func mixedQualifiedAndDeferredArrayMembersReachBridge() async throws {
+        let interp = Interpreter()
+        interp.registerOnImport("FakeQuery", module: FakeQueryModule())
+        let r = try await interp.eval(#"""
+            import FakeQuery
+            Query().typeKey("g", modifierFlags: [Flags.command, .shift])
+            """#)
+        #expect(r == .array([.string("g"), .array([
+            .enumValue(typeName: "Flags", caseName: "command", associatedValues: []),
+            .enumValue(typeName: "", caseName: "shift", associatedValues: []),
+        ])]))
+    }
+
+    @Test func emptyArrayReachesBridge() async throws {
+        let interp = Interpreter()
+        interp.registerOnImport("FakeQuery", module: FakeQueryModule())
+        let r = try await interp.eval(#"""
+            import FakeQuery
+            Query().typeKey("g", modifierFlags: [])
+            """#)
+        #expect(r == .array([.string("g"), .array([])]))
+    }
+
+    @Test func recursiveArrayDeferralPreservesEvaluationOrder() async throws {
+        var out = ""
+        let interp = Interpreter(output: { out += $0 })
+        interp.registerOnImport("FakeQuery", module: FakeQueryModule())
+        let r = try await interp.eval(#"""
+            import FakeQuery
+            func record(_ n: Int) -> Int { print(n); return n }
+            Query().typeKey(record(1), modifierFlags: [record(2), [.shift, record(3)]], last: record(4))
+            """#)
+        #expect(out == "1\n2\n3\n4\n")
+        #expect(r == .array([.int(1), .array([
+            .int(2), .array([
+                .enumValue(typeName: "", caseName: "shift", associatedValues: []), .int(3),
+            ]),
+        ]), .int(4)]))
+    }
+
+    @Test(arguments: ["missingFlag", "1 / 0"])
+    func arrayDeferralPreservesExpressionErrors(expression: String) async throws {
+        var out = ""
+        let interp = Interpreter(output: { out += $0 })
+        interp.registerOnImport("FakeQuery", module: FakeQueryModule())
+        do {
+            _ = try await interp.eval("""
+                import FakeQuery
+                Query().typeKey("g", modifierFlags: [.shift, \(expression), print("unreached")])
+                """, fileName: "flags.swift")
+            Issue.record("expected the array element to throw")
+        } catch {
+            let rendered = interp.renderRuntimeError(error)
+            let message = expression == "missingFlag"
+                ? "cannot find 'missingFlag' in scope" : "division by zero"
+            #expect(rendered.contains("flags.swift:2:46: error: \(message)"))
+        }
+        #expect(out.isEmpty)
+    }
+
+    @Test func bridgeErrorWithDeferredArrayKeepsCallSite() async throws {
+        let interp = Interpreter()
+        interp.registerOnImport("FakeQuery", module: FakeQueryModule())
+        do {
+            _ = try await interp.eval(#"""
+                import FakeQuery
+                let app = Query()
+                app.reject([.command, .shift])
+                """#, fileName: "flags.swift")
+            Issue.record("expected the bridge to reject the flags")
+        } catch {
+            #expect(error is ScriptError)
+            let rendered = interp.renderRuntimeError(error)
+            #expect(rendered.contains("flags.swift:3:5: error: unsupported flags"))
+        }
+    }
+
+    @Test(arguments: [
+        "let flags = [.command, .shift]",
+        "func consume(_ flags: [Int]) {}\nconsume([.command, .shift])",
+        "[[1]].contains([.command, .shift])",
+    ])
+    func arrayMembersWithoutBridgeStillThrow(source: String) async throws {
+        let interp = Interpreter()
+        await #expect(throws: RuntimeError.self) {
+            _ = try await interp.eval(source)
+        }
     }
 
     // MARK: - Existing contextual resolution is unchanged
