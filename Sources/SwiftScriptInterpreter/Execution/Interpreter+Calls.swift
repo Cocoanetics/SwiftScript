@@ -767,7 +767,8 @@ extension Interpreter {
     /// member that resolves against no known context is handed to the
     /// callee as an unresolved enum marker instead of erroring, so a
     /// bridge (`app.descendants(matching: .any)`) can interpret the
-    /// case name. It stays *off* for builtin containers, so
+    /// case name. Array-literal elements defer recursively when there
+    /// is no context type. It stays *off* for builtin containers, so
     /// `[1, 2, 3].contains(.foo)` remains the hard "no such member"
     /// error stock Swift gives rather than silently comparing against a
     /// marker that never matches.
@@ -803,6 +804,19 @@ extension Interpreter {
             // forms against the context type — see
             // `evaluate(_:expectingTypeName:in:)`.
             return try await evaluate(expr, expectingTypeName: contextType, in: scope)
+        }
+        if deferToCallee, let array = expr.as(ArrayExprSyntax.self) {
+            var elements: [Value] = []
+            for element in array.elements {
+                elements.append(try await evaluateArg(
+                    element.expression,
+                    label: label,
+                    contextType: nil,
+                    in: scope,
+                    deferToCallee: true
+                ))
+            }
+            return .array(elements)
         }
         return try await evaluate(expr, in: scope)
     }
