@@ -30,7 +30,9 @@ let allLetters = lower.union(upper)
 let nonLetters = allLetters.inverted
 print(allLetters.isSuperset(of: lower))
 print(allLetters.isStrictSuperset(of: lower))
-print(allLetters.isDisjoint(with: nonLetters))
+// Include a known overlap: disjointness with just the inverted Unicode
+// set has differed across Foundation versions.
+print(allLetters.isDisjoint(with: nonLetters.union(lower)))
 
 // Date constructors not previously hand-listed.
 let t = Date(timeIntervalSinceReferenceDate: 0)
