@@ -371,9 +371,9 @@ extension Interpreter {
 
     /// Static-member resolution result. `owningType` is the type that
     /// actually stores the member (could be an ancestor class for
-    /// inherited statics); `kind` distinguishes struct vs class so
+    /// inherited statics); `kind` distinguishes struct, enum and class so
     /// writeback hits the right map.
-    enum StaticOwnerKind { case structType, classType }
+    enum StaticOwnerKind { case structType, enumType, classType }
     struct StaticMemberInfo {
         let owningType: String
         let kind: StaticOwnerKind
@@ -386,6 +386,9 @@ extension Interpreter {
     func readStaticMember(owner: String, name: String) -> StaticMemberInfo? {
         if let v = structDefs[owner]?.staticMembers[name] {
             return StaticMemberInfo(owningType: owner, kind: .structType, value: v)
+        }
+        if let v = enumDefs[owner]?.staticMembers[name] {
+            return StaticMemberInfo(owningType: owner, kind: .enumType, value: v)
         }
         if classDefs[owner] != nil {
             for d in classDefChain(owner) {
@@ -402,6 +405,7 @@ extension Interpreter {
     func writeStaticMember(owner: String, kind: StaticOwnerKind, name: String, value: Value) {
         switch kind {
         case .structType: structDefs[owner]?.staticMembers[name] = value
+        case .enumType:   enumDefs[owner]?.staticMembers[name] = value
         case .classType:  classDefs[owner]?.staticMembers[name] = value
         }
     }

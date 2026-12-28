@@ -124,6 +124,9 @@ extension Interpreter {
                 if let v = structDefs[staticOwner]?.staticMembers[name] {
                     return v
                 }
+                if let v = enumDefs[staticOwner]?.staticMembers[name] {
+                    return v
+                }
                 // Class static-context: walk inheritance chain.
                 if classDefs[staticOwner] != nil {
                     for d in classDefChain(staticOwner) {
