@@ -28,7 +28,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        if let _v = await OutputStream(url: arg0, append: try unboxBool(args[1])) {
+        if let _v = OutputStream(url: arg0, append: try unboxBool(args[1])) {
             return .optional(boxOpaque(_v, typeName: "OutputStream"))
         }
         return .optional(nil)
@@ -43,7 +43,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        if let _v = await OutputStream(toFileAtPath: arg0, append: try unboxBool(args[1])) {
+        if let _v = OutputStream(toFileAtPath: arg0, append: try unboxBool(args[1])) {
             return .optional(boxOpaque(_v, typeName: "OutputStream"))
         }
         return .optional(nil)

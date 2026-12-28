@@ -98,7 +98,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        if let _v = await CharacterSet(contentsOfFile: arg0) {
+        if let _v = CharacterSet(contentsOfFile: arg0) {
             return .optional(boxOpaque(_v, typeName: "CharacterSet"))
         }
         return .optional(nil)

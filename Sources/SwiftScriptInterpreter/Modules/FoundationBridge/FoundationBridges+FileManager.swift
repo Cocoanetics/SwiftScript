@@ -27,7 +27,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return .array(try await recv.contentsOfDirectory(atPath: arg0).map { .string($0) })
+            return .array(try recv.contentsOfDirectory(atPath: arg0).map { .string($0) })
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -44,7 +44,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return .array(try await recv.contentsOfDirectory(atPath: arg0).map { .string($0) })
+            return .array(try recv.contentsOfDirectory(atPath: arg0).map { .string($0) })
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -61,7 +61,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return .array(try await recv.subpathsOfDirectory(atPath: arg0).map { .string($0) })
+            return .array(try recv.subpathsOfDirectory(atPath: arg0).map { .string($0) })
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -78,7 +78,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return .array(try await recv.subpathsOfDirectory(atPath: arg0).map { .string($0) })
+            return .array(try recv.subpathsOfDirectory(atPath: arg0).map { .string($0) })
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -95,7 +95,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return .string(ShellKit.Shell.displayPath(for: try await recv.destinationOfSymbolicLink(atPath: arg0)))
+            return .string(ShellKit.Shell.displayPath(for: try recv.destinationOfSymbolicLink(atPath: arg0)))
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -112,7 +112,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return .string(ShellKit.Shell.displayPath(for: try await recv.destinationOfSymbolicLink(atPath: arg0)))
+            return .string(ShellKit.Shell.displayPath(for: try recv.destinationOfSymbolicLink(atPath: arg0)))
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -129,7 +129,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.removeItem(atPath: arg0)
+            try recv.removeItem(atPath: arg0)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -147,7 +147,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.removeItem(atPath: arg0)
+            try recv.removeItem(atPath: arg0)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -165,7 +165,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.removeItem(at: arg0)
+            try recv.removeItem(at: arg0)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -182,7 +182,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.changeCurrentDirectoryPath(arg0))
+        return .bool(recv.changeCurrentDirectoryPath(arg0))
     },
     "func FileManager.changeCurrentDirectoryPath()": .method { receiver, args in
         guard args.count == 1 else {
@@ -195,7 +195,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.changeCurrentDirectoryPath(arg0))
+        return .bool(recv.changeCurrentDirectoryPath(arg0))
     },
     "func FileManager.fileExists(atPath:)": .method { receiver, args in
         guard args.count == 1 else {
@@ -208,7 +208,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.fileExists(atPath: arg0))
+        return .bool(recv.fileExists(atPath: arg0))
     },
     "func FileManager.fileExists()": .method { receiver, args in
         guard args.count == 1 else {
@@ -221,7 +221,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.fileExists(atPath: arg0))
+        return .bool(recv.fileExists(atPath: arg0))
     },
     "func FileManager.isReadableFile(atPath:)": .method { receiver, args in
         guard args.count == 1 else {
@@ -234,7 +234,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.isReadableFile(atPath: arg0))
+        return .bool(recv.isReadableFile(atPath: arg0))
     },
     "func FileManager.isReadableFile()": .method { receiver, args in
         guard args.count == 1 else {
@@ -247,7 +247,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.isReadableFile(atPath: arg0))
+        return .bool(recv.isReadableFile(atPath: arg0))
     },
     "func FileManager.isWritableFile(atPath:)": .method { receiver, args in
         guard args.count == 1 else {
@@ -260,7 +260,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.isWritableFile(atPath: arg0))
+        return .bool(recv.isWritableFile(atPath: arg0))
     },
     "func FileManager.isWritableFile()": .method { receiver, args in
         guard args.count == 1 else {
@@ -273,7 +273,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.isWritableFile(atPath: arg0))
+        return .bool(recv.isWritableFile(atPath: arg0))
     },
     "func FileManager.isExecutableFile(atPath:)": .method { receiver, args in
         guard args.count == 1 else {
@@ -286,7 +286,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.isExecutableFile(atPath: arg0))
+        return .bool(recv.isExecutableFile(atPath: arg0))
     },
     "func FileManager.isExecutableFile()": .method { receiver, args in
         guard args.count == 1 else {
@@ -299,7 +299,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.isExecutableFile(atPath: arg0))
+        return .bool(recv.isExecutableFile(atPath: arg0))
     },
     "func FileManager.isDeletableFile(atPath:)": .method { receiver, args in
         guard args.count == 1 else {
@@ -312,7 +312,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.isDeletableFile(atPath: arg0))
+        return .bool(recv.isDeletableFile(atPath: arg0))
     },
     "func FileManager.isDeletableFile()": .method { receiver, args in
         guard args.count == 1 else {
@@ -325,7 +325,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.isDeletableFile(atPath: arg0))
+        return .bool(recv.isDeletableFile(atPath: arg0))
     },
     "func FileManager.displayName(atPath:)": .method { receiver, args in
         guard args.count == 1 else {
@@ -338,7 +338,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .string(ShellKit.Shell.displayPath(for: await recv.displayName(atPath: arg0)))
+        return .string(ShellKit.Shell.displayPath(for: recv.displayName(atPath: arg0)))
     },
     "func FileManager.displayName()": .method { receiver, args in
         guard args.count == 1 else {
@@ -351,7 +351,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .string(ShellKit.Shell.displayPath(for: await recv.displayName(atPath: arg0)))
+        return .string(ShellKit.Shell.displayPath(for: recv.displayName(atPath: arg0)))
     },
     "func FileManager.componentsToDisplay(forPath:)": .method { receiver, args in
         guard args.count == 1 else {
@@ -364,7 +364,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        if let _v = await recv.componentsToDisplay(forPath: arg0) {
+        if let _v = recv.componentsToDisplay(forPath: arg0) {
             return .optional(.array(_v.map { .string($0) }))
         }
         return .optional(nil)
@@ -380,7 +380,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        if let _v = await recv.componentsToDisplay(forPath: arg0) {
+        if let _v = recv.componentsToDisplay(forPath: arg0) {
             return .optional(.array(_v.map { .string($0) }))
         }
         return .optional(nil)
@@ -396,7 +396,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        if let _v = await recv.subpaths(atPath: arg0) {
+        if let _v = recv.subpaths(atPath: arg0) {
             return .optional(.array(_v.map { .string($0) }))
         }
         return .optional(nil)
@@ -412,7 +412,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        if let _v = await recv.subpaths(atPath: arg0) {
+        if let _v = recv.subpaths(atPath: arg0) {
             return .optional(.array(_v.map { .string($0) }))
         }
         return .optional(nil)
@@ -428,7 +428,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        if let _v = await recv.contents(atPath: arg0) {
+        if let _v = recv.contents(atPath: arg0) {
             return .optional(boxOpaque(_v, typeName: "Data"))
         }
         return .optional(nil)
@@ -444,7 +444,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        if let _v = await recv.contents(atPath: arg0) {
+        if let _v = recv.contents(atPath: arg0) {
             return .optional(boxOpaque(_v, typeName: "Data"))
         }
         return .optional(nil)
@@ -467,7 +467,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.createSymbolicLink(at: arg0, withDestinationURL: arg1)
+            try recv.createSymbolicLink(at: arg0, withDestinationURL: arg1)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -491,7 +491,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.createSymbolicLink(at: arg0, withDestinationURL: arg1)
+            try recv.createSymbolicLink(at: arg0, withDestinationURL: arg1)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -509,7 +509,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.createSymbolicLink(atPath: arg0, withDestinationPath: try unboxString(args[1]))
+            try recv.createSymbolicLink(atPath: arg0, withDestinationPath: try unboxString(args[1]))
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -533,7 +533,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.copyItem(atPath: arg0, toPath: arg1)
+            try recv.copyItem(atPath: arg0, toPath: arg1)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -557,7 +557,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.copyItem(atPath: arg0, toPath: arg1)
+            try recv.copyItem(atPath: arg0, toPath: arg1)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -581,7 +581,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.moveItem(atPath: arg0, toPath: arg1)
+            try recv.moveItem(atPath: arg0, toPath: arg1)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -605,7 +605,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.moveItem(atPath: arg0, toPath: arg1)
+            try recv.moveItem(atPath: arg0, toPath: arg1)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -629,7 +629,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.linkItem(atPath: arg0, toPath: arg1)
+            try recv.linkItem(atPath: arg0, toPath: arg1)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -653,7 +653,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.linkItem(atPath: arg0, toPath: arg1)
+            try recv.linkItem(atPath: arg0, toPath: arg1)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -677,7 +677,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.copyItem(at: arg0, to: arg1)
+            try recv.copyItem(at: arg0, to: arg1)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -701,7 +701,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.moveItem(at: arg0, to: arg1)
+            try recv.moveItem(at: arg0, to: arg1)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -725,7 +725,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.linkItem(at: arg0, to: arg1)
+            try recv.linkItem(at: arg0, to: arg1)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -748,7 +748,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.contentsEqual(atPath: arg0, andPath: arg1))
+        return .bool(recv.contentsEqual(atPath: arg0, andPath: arg1))
     },
     "func FileManager.contentsEqual()": .method { receiver, args in
         guard args.count == 2 else {
@@ -767,7 +767,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.contentsEqual(atPath: arg0, andPath: arg1))
+        return .bool(recv.contentsEqual(atPath: arg0, andPath: arg1))
     },
     "func FileManager.contentsOfDirectory(at:includingPropertiesForKeys:)": .method { receiver, args in
         guard args.count == 2 else {
@@ -781,7 +781,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return .array(try await recv.contentsOfDirectory(at: arg0, includingPropertiesForKeys: try unboxOptionalValue(args[1]).map { try unboxArray($0).map { try unboxOpaque($0, as: URLResourceKey.self, typeName: "URLResourceKey") } }).map { boxOpaque($0, typeName: "URL") })
+            return .array(try recv.contentsOfDirectory(at: arg0, includingPropertiesForKeys: try unboxOptionalValue(args[1]).map { try unboxArray($0).map { try unboxOpaque($0, as: URLResourceKey.self, typeName: "URLResourceKey") } }).map { boxOpaque($0, typeName: "URL") })
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -798,7 +798,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return .array(try await recv.contentsOfDirectory(at: arg0, includingPropertiesForKeys: try unboxOptionalValue(args[1]).map { try unboxArray($0).map { try unboxOpaque($0, as: URLResourceKey.self, typeName: "URLResourceKey") } }, options: try unboxOpaque(args[2], as: FileManager.DirectoryEnumerationOptions.self, typeName: "FileManager.DirectoryEnumerationOptions")).map { boxOpaque($0, typeName: "URL") })
+            return .array(try recv.contentsOfDirectory(at: arg0, includingPropertiesForKeys: try unboxOptionalValue(args[1]).map { try unboxArray($0).map { try unboxOpaque($0, as: URLResourceKey.self, typeName: "URLResourceKey") } }, options: try unboxOpaque(args[2], as: FileManager.DirectoryEnumerationOptions.self, typeName: "FileManager.DirectoryEnumerationOptions")).map { boxOpaque($0, typeName: "URL") })
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -815,7 +815,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.createDirectory(at: arg0, withIntermediateDirectories: try unboxBool(args[1]))
+            try recv.createDirectory(at: arg0, withIntermediateDirectories: try unboxBool(args[1]))
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -833,7 +833,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.createDirectory(at: arg0, withIntermediateDirectories: try unboxBool(args[1]))
+            try recv.createDirectory(at: arg0, withIntermediateDirectories: try unboxBool(args[1]))
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -851,7 +851,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.createDirectory(atPath: arg0, withIntermediateDirectories: try unboxBool(args[1]))
+            try recv.createDirectory(atPath: arg0, withIntermediateDirectories: try unboxBool(args[1]))
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -868,7 +868,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.createFile(atPath: arg0, contents: try unboxOptionalValue(args[1]).map { try unboxOpaque($0, as: Data.self, typeName: "Data") }))
+        return .bool(recv.createFile(atPath: arg0, contents: try unboxOptionalValue(args[1]).map { try unboxOpaque($0, as: Data.self, typeName: "Data") }))
     },
     "func FileManager.createFile()": .method { receiver, args in
         guard args.count == 2 else {
@@ -881,7 +881,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.createFile(atPath: arg0, contents: try unboxOptionalValue(args[1]).map { try unboxOpaque($0, as: Data.self, typeName: "Data") }))
+        return .bool(recv.createFile(atPath: arg0, contents: try unboxOptionalValue(args[1]).map { try unboxOpaque($0, as: Data.self, typeName: "Data") }))
     },
     "func FileManager.replaceItemAt(_:withItemAt:)": .method { receiver, args in
         guard args.count == 2 else {
@@ -895,7 +895,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            if let _v = try await recv.replaceItemAt(arg0, withItemAt: try unboxOpaque(args[1], as: URL.self, typeName: "URL")) {
+            if let _v = try recv.replaceItemAt(arg0, withItemAt: try unboxOpaque(args[1], as: URL.self, typeName: "URL")) {
             return .optional(boxOpaque(URL(fileURLWithPath: ShellKit.Shell.displayPath(for: _v)), typeName: "URL"))
         }
         return .optional(nil)
@@ -915,7 +915,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            if let _v = try await recv.replaceItemAt(arg0, withItemAt: try unboxOpaque(args[1], as: URL.self, typeName: "URL")) {
+            if let _v = try recv.replaceItemAt(arg0, withItemAt: try unboxOpaque(args[1], as: URL.self, typeName: "URL")) {
             return .optional(boxOpaque(URL(fileURLWithPath: ShellKit.Shell.displayPath(for: _v)), typeName: "URL"))
         }
         return .optional(nil)
@@ -935,7 +935,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            if let _v = try await recv.replaceItemAt(arg0, withItemAt: try unboxOpaque(args[1], as: URL.self, typeName: "URL"), backupItemName: try unboxOptionalValue(args[2]).map { try unboxString($0) }) {
+            if let _v = try recv.replaceItemAt(arg0, withItemAt: try unboxOpaque(args[1], as: URL.self, typeName: "URL"), backupItemName: try unboxOptionalValue(args[2]).map { try unboxString($0) }) {
             return .optional(boxOpaque(URL(fileURLWithPath: ShellKit.Shell.displayPath(for: _v)), typeName: "URL"))
         }
         return .optional(nil)
@@ -955,7 +955,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            if let _v = try await recv.replaceItemAt(arg0, withItemAt: try unboxOpaque(args[1], as: URL.self, typeName: "URL"), backupItemName: try unboxOptionalValue(args[2]).map { try unboxString($0) }, options: try unboxOpaque(args[3], as: FileManager.ItemReplacementOptions.self, typeName: "FileManager.ItemReplacementOptions")) {
+            if let _v = try recv.replaceItemAt(arg0, withItemAt: try unboxOpaque(args[1], as: URL.self, typeName: "URL"), backupItemName: try unboxOptionalValue(args[2]).map { try unboxString($0) }, options: try unboxOpaque(args[3], as: FileManager.ItemReplacementOptions.self, typeName: "FileManager.ItemReplacementOptions")) {
             return .optional(boxOpaque(URL(fileURLWithPath: ShellKit.Shell.displayPath(for: _v)), typeName: "URL"))
         }
         return .optional(nil)
@@ -976,7 +976,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.isUbiquitousItem(at: arg0))
+        return .bool(recv.isUbiquitousItem(at: arg0))
     }
     d["func FileManager.isUbiquitousItem()"] = .method { receiver, args in
         guard args.count == 1 else {
@@ -989,7 +989,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.isUbiquitousItem(at: arg0))
+        return .bool(recv.isUbiquitousItem(at: arg0))
     }
     d["func FileManager.startDownloadingUbiquitousItem(at:)"] = .method { receiver, args in
         guard args.count == 1 else {
@@ -1003,7 +1003,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.startDownloadingUbiquitousItem(at: arg0)
+            try recv.startDownloadingUbiquitousItem(at: arg0)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -1021,7 +1021,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.startDownloadingUbiquitousItem(at: arg0)
+            try recv.startDownloadingUbiquitousItem(at: arg0)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -1039,7 +1039,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.evictUbiquitousItem(at: arg0)
+            try recv.evictUbiquitousItem(at: arg0)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -1057,7 +1057,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.evictUbiquitousItem(at: arg0)
+            try recv.evictUbiquitousItem(at: arg0)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -1101,7 +1101,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.setUbiquitous(try unboxBool(args[0]), itemAt: arg1, destinationURL: arg2)
+            try recv.setUbiquitous(try unboxBool(args[0]), itemAt: arg1, destinationURL: arg2)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -1125,7 +1125,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.setUbiquitous(try unboxBool(args[0]), itemAt: arg1, destinationURL: arg2)
+            try recv.setUbiquitous(try unboxBool(args[0]), itemAt: arg1, destinationURL: arg2)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
