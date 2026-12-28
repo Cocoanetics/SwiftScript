@@ -133,10 +133,13 @@ extension Interpreter {
                 // Currently only the dynamicMember-shape is recognized:
                 // `subscript(dynamicMember name: String) -> T`. Other
                 // subscripts (indexed `subscript(_ i: Int)`) aren't
-                // modeled yet — they'd need a separate dispatch path.
-                if let fn = makeDynamicMemberSubscript(subscriptDecl, owner: name, scope: scope) {
-                    dynamicMemberSubscript = fn
-                }
+                // modeled yet — they'd need a separate dispatch path —
+                // so they're refused here rather than dropped.
+                dynamicMemberSubscript = try makeDynamicMemberSubscript(
+                    subscriptDecl, owner: name, scope: scope
+                )
+            } else {
+                throw unsupportedMember(decl)
             }
         }
 
@@ -176,23 +179,40 @@ extension Interpreter {
         return .void
     }
 
+    /// Loud error for a member declaration the enclosing walk (struct /
+    /// class / enum / extension) has no branch for — nested types,
+    /// `typealias`, `deinit`, `#if`, …. Dropping it would surface later
+    /// as a misleading error at the use site, or not at all.
+    func unsupportedMember(_ decl: DeclSyntax) -> RuntimeError {
+        .unsupported(
+            "declaration \(decl.syntaxNodeType) in member position",
+            at: decl.positionAfterSkippingLeadingTrivia.utf8Offset
+        )
+    }
+
     /// If `subscriptDecl` matches the `subscript(dynamicMember:)` shape
     /// expected by `@dynamicMemberLookup`, build a one-arg Function
     /// from its getter body so we can dispatch member-access misses
-    /// through it. Returns nil for non-dynamicMember subscripts.
+    /// through it. Throws for every other subscript shape, which the
+    /// interpreter can't dispatch.
     func makeDynamicMemberSubscript(
         _ subscriptDecl: SubscriptDeclSyntax,
         owner: String,
         scope: Scope
-    ) -> Function? {
+    ) throws -> Function {
         let params = subscriptDecl.parameterClause.parameters
         guard params.count == 1,
-              params.first?.firstName.text == "dynamicMember",
-              let accessorBlock = subscriptDecl.accessorBlock,
-              let body = try? extractGetterBody(accessorBlock)
-        else { return nil }
-        let internalName = params.first?.secondName?.text
-            ?? params.first!.firstName.text
+              let param = params.first,
+              param.firstName.text == "dynamicMember",
+              let accessorBlock = subscriptDecl.accessorBlock
+        else {
+            throw RuntimeError.unsupported(
+                "subscript in member position — only `subscript(dynamicMember:)` is implemented",
+                at: subscriptDecl.positionAfterSkippingLeadingTrivia.utf8Offset
+            )
+        }
+        let body = try extractGetterBody(accessorBlock)
+        let internalName = param.secondName?.text ?? param.firstName.text
         return Function(
             name: "\(owner).subscript(dynamicMember:)",
             parameters: [.init(label: "dynamicMember", name: internalName)],
