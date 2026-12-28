@@ -1,11 +1,16 @@
 import Testing
+import Dispatch
 import Foundation
 @testable import SwiftScriptInterpreter
 
 /// Issue #20: cancelling the `Task` that runs `eval` is the embedder's
 /// kill switch. It must stop compute-bound scripts, and scripts must not
 /// be able to absorb it with `catch` / `try?`.
-@Suite("Host cancellation (issue #20)")
+///
+/// Serialized because each looping script occupies a thread of Swift's
+/// concurrency pool until it is cancelled; several at once would starve
+/// the suites running in parallel on a machine with few cores.
+@Suite("Host cancellation (issue #20)", .serialized)
 struct HostCancellationTests {
 
     private enum Outcome: Equatable {
@@ -83,31 +88,36 @@ struct HostCancellationTests {
     /// calls `started()`, and reports how `eval` ended plus what the
     /// script printed. A script that ignores the cancel is reported as
     /// `.stillRunning` rather than hanging the test run.
+    ///
+    /// The cancel comes from a plain thread: a looping script may hold the
+    /// only thread of the concurrency pool, so a task might never run.
     private func cancelOnceStarted(_ script: String) async -> (outcome: Outcome, output: String) {
         let (outcomes, outcomeSink) = AsyncStream<Outcome>.makeStream()
-        let (starts, startSink) = AsyncStream<Void>.makeStream()
         let (lines, lineSink) = AsyncStream<String>.makeStream()
+        let started = DispatchSemaphore(value: 0)
+        let ended = DispatchSemaphore(value: 0)
 
         let run = Task.detached {
             let outcome = await Self.outcome(
                 of: script,
-                started: { startSink.yield() },
+                started: { started.signal() },
                 printed: { lineSink.yield($0) }
             )
-            startSink.finish()
             outcomeSink.yield(outcome)
+            // Also releases the canceller if the script never got going.
+            started.signal()
+            ended.signal()
         }
-        for await _ in starts { break }
-        try? await Task.sleep(nanoseconds: 50_000_000)
-        run.cancel()
-
-        let watchdog = Task.detached {
-            try await Task.sleep(nanoseconds: 20_000_000_000)
-            outcomeSink.yield(.stillRunning)
+        Thread.detachNewThread {
+            started.wait()
+            Thread.sleep(forTimeInterval: 0.02)
+            run.cancel()
+            if ended.wait(timeout: .now() + 60) == .timedOut {
+                outcomeSink.yield(.stillRunning)
+            }
         }
         var outcome = Outcome.stillRunning
         for await first in outcomes { outcome = first; break }
-        watchdog.cancel()
 
         lineSink.finish()
         var output = ""
