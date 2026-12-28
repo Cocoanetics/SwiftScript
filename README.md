@@ -232,6 +232,11 @@ print(value)  // 7
 `eval(_:)` is `async` — there is no sync wrapper. If you need to call it from
 sync code, hop through a `Task`.
 
+To stop a runaway or timed-out script, cancel the `Task` running `eval(_:)`.
+It throws `CancellationError`, which script `catch` / `try?` cannot absorb;
+pending script `defer` bodies are skipped. A host builtin that is already
+running stops only if it honors cancellation itself.
+
 ## Platforms
 
 - **macOS 26+** — primary development target, all features.

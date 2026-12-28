@@ -27,6 +27,9 @@ extension Interpreter {
     /// doesn't allow `defer` to propagate errors out of a non-throwing
     /// context, and matching that behavior is simpler than introducing a
     /// secondary error channel for the common case.
+    ///
+    /// Once the host has cancelled the task, deferred statements no longer
+    /// run: script cleanup could otherwise outlive the kill switch.
     func runDeferred(in scope: Scope) async {
         for block in scope.deferred.reversed() {
             for item in block.statements {
@@ -93,6 +96,7 @@ extension Interpreter {
 
     func execute(while whileStmt: WhileStmtSyntax, label: String? = nil, in scope: Scope) async throws -> Value {
         loop: while true {
+            try Task.checkCancellation()
             let condScope = Scope(parent: scope)
             if try await !evaluateConditions(whileStmt.conditions, bindingInto: condScope) {
                 break
@@ -110,6 +114,7 @@ extension Interpreter {
 
     func execute(repeat repeatStmt: RepeatStmtSyntax, label: String? = nil, in scope: Scope) async throws -> Value {
         loop: while true {
+            try Task.checkCancellation()
             do {
                 _ = try await executeBlock(repeatStmt.body, in: scope)
             } catch let signal as BreakSignal {
@@ -133,6 +138,7 @@ extension Interpreter {
         let isCasePattern = forStmt.caseKeyword != nil
 
         loop: for value in elements {
+            try Task.checkCancellation()
             let blockScope = Scope(parent: scope)
             if isCasePattern {
                 // `for case let x? in opts` / `for case .foo(let n) in arr`
@@ -220,7 +226,14 @@ extension Interpreter {
     /// loop stays a synchronous sequence walk over `[Value]`.
     private func iterableElements(of value: Value, at offset: Int) async throws -> [Value] {
         if ScriptSequence.isIterable(value) {
-            return Array(ScriptSequence(value))
+            // Check while copying: a huge range (`0..<Int.max`) would
+            // otherwise never reach the loop body's own check.
+            var result: [Value] = []
+            for element in ScriptSequence(value) {
+                if result.count.isMultiple(of: 1024) { try Task.checkCancellation() }
+                result.append(element)
+            }
+            return result
         }
         // Host-side AsyncSequence: bridged builtins (like
         // `URLSession.shared.bytes(from:)`) hand back a value of shape
@@ -233,7 +246,15 @@ extension Interpreter {
         {
             var result: [Value] = []
             for _ in 0..<100_000_000 {
-                guard let v = try await stream.next() else { return result }
+                let element: Value?
+                do {
+                    element = try await stream.next()
+                } catch {
+                    throw Self.hostCancellation(behind: error) ?? error
+                }
+                // A cancelled `AsyncStream` ends instead of throwing.
+                try Task.checkCancellation()
+                guard let v = element else { return result }
                 result.append(v)
             }
             throw RuntimeError.invalid("async stream yielded >100M elements; aborting")
