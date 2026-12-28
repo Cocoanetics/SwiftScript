@@ -266,11 +266,12 @@ extension Interpreter {
                 // then rebuild the chain bottom-up to write the new value
                 // back to the root variable.
                 if method.isMutating {
-                    guard let path = parseLValuePath(base) else {
+                    guard let parsedPath = parseLValuePath(base) else {
                         throw RuntimeError.invalid(
                             "cannot use mutating member '\(methodName)' on a non-variable receiver"
                         )
                     }
+                    let (path, scope) = resolveStaticBase(parsedPath, in: scope)
                     guard let binding = scope.lookup(path.base) else {
                         throw RuntimeError.invalid("cannot find '\(path.base)' in scope")
                     }

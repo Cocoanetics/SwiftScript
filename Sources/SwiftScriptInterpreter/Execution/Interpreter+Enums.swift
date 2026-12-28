@@ -22,9 +22,14 @@ extension Interpreter {
         var cases: [EnumDef.Case] = []
         var methods: [String: Function] = [:]
         var staticMembers: [String: Value] = [:]
+        // Static members live in a scope of their own, which static
+        // function bodies and initializers run in: bare names there find
+        // the enum's statics before same-named outer variables, but after
+        // parameters and locals.
+        let staticScope = Scope(parent: scope)
         // Evaluated after the enum is registered, so initializers can
         // reference its cases and earlier static members.
-        var pendingStaticInits: [(name: String, type: TypeSyntax?, expr: ExprSyntax)] = []
+        var pendingStaticInits: [(name: String, type: TypeSyntax?, mutable: Bool, expr: ExprSyntax)] = []
         var nextIntRawValue: Int = 0
 
         for member in enumDecl.memberBlock.members {
@@ -78,8 +83,7 @@ extension Interpreter {
                     parameters: params,
                     returnType: funcDecl.signature.returnClause?.type,
                     isMutating: false,
-                    staticContext: isStatic ? name : nil,
-                    kind: .user(body: body.statements, capturedScope: scope)
+                    kind: .user(body: body.statements, capturedScope: isStatic ? staticScope : scope)
                 )
                 if isStatic {
                     staticMembers[methodName] = .function(fn)
@@ -93,6 +97,7 @@ extension Interpreter {
                 let isStatic = varDecl.modifiers.contains {
                     $0.name.tokenKind == .keyword(.static)
                 }
+                let mutable = varDecl.bindingSpecifier.tokenKind == .keyword(.var)
                 for binding in varDecl.bindings {
                     if isStatic, binding.accessorBlock == nil {
                         guard let ident = binding.pattern.as(IdentifierPatternSyntax.self) else {
@@ -104,10 +109,10 @@ extension Interpreter {
                         let propName = ident.identifier.text
                         let type = binding.typeAnnotation?.type
                         if let initializer = binding.initializer {
-                            pendingStaticInits.append((propName, type, initializer.value))
+                            pendingStaticInits.append((propName, type, mutable, initializer.value))
                         } else if type?.is(OptionalTypeSyntax.self) == true {
                             // `static var cache: Int?` starts out as nil.
-                            staticMembers[propName] = .optional(nil)
+                            staticScope.bind(propName, value: .optional(nil), mutable: mutable, declaredType: type)
                         } else {
                             throw RuntimeError.invalid(
                                 "static property '\(propName)' must have an initializer"
@@ -124,7 +129,7 @@ extension Interpreter {
                         name: "\(name).\(propName)",
                         parameters: [],
                         returnType: binding.typeAnnotation?.type,
-                        kind: .user(body: body, capturedScope: scope)
+                        kind: .user(body: body, capturedScope: isStatic ? staticScope : scope)
                     )
                     // Stored under `methods` so the existing zero-arg
                     // member-access fallback in `lookupProperty` finds it.
@@ -154,19 +159,21 @@ extension Interpreter {
             cases: cases,
             rawType: rawType,
             methods: methods,
-            staticMembers: staticMembers
+            staticMembers: staticMembers,
+            staticScope: staticScope
         )
-        for (memberName, type, expr) in pendingStaticInits {
-            staticContextStack.append(name)
-            defer { staticContextStack.removeLast() }
+        for (memberName, value) in staticMembers {
+            staticScope.bind(memberName, value: value, mutable: false)
+        }
+        for (memberName, type, mutable, expr) in pendingStaticInits {
             // Checked here rather than in the walk: the annotation may name
             // the enum itself.
             if let type { try validateType(type) }
-            var value = try await evaluate(expr, expecting: type, in: scope)
+            var value = try await evaluate(expr, expecting: type, in: staticScope)
             if let type {
                 value = try await coerce(value: value, expr: expr, toType: type, in: .binding)
             }
-            enumDefs[name]!.staticMembers[memberName] = value
+            staticScope.bind(memberName, value: value, mutable: mutable, declaredType: type)
         }
         // `@Suite enum Fixtures { … }` — record host-registered
         // attributes, same as the struct / class paths.

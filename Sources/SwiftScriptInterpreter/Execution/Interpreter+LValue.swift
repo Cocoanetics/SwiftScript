@@ -27,8 +27,21 @@ extension Interpreter {
         return nil
     }
 
+    /// Re-root `E.x.…`, where `E` names an enum and `x` one of its static
+    /// members, at `x` in the enum's static scope. Any other path comes
+    /// back unchanged.
+    func resolveStaticBase(_ path: LValuePath, in scope: Scope) -> (path: LValuePath, scope: Scope) {
+        guard scope.lookup(path.base) == nil,
+              let member = path.steps.first,
+              let staticScope = enumDefs[resolveTypeName(path.base)]?.staticScope,
+              staticScope.lookupLocal(member) != nil
+        else { return (path, scope) }
+        return (LValuePath(base: member, steps: Array(path.steps.dropFirst())), staticScope)
+    }
+
     /// Read the value at `path`. Returns nil if any step doesn't resolve.
     func readLValuePath(_ path: LValuePath, in scope: Scope) throws -> Value? {
+        let (path, scope) = resolveStaticBase(path, in: scope)
         guard let binding = scope.lookup(path.base) else { return nil }
         var current = binding.value
         for step in path.steps {
@@ -54,6 +67,7 @@ extension Interpreter {
         value newValue: Value,
         in scope: Scope
     ) async throws {
+        let (path, scope) = resolveStaticBase(path, in: scope)
         guard let binding = scope.lookup(path.base) else {
             throw RuntimeError.invalid("cannot find '\(path.base)' in scope")
         }

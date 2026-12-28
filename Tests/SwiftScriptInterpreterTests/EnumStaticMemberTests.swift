@@ -65,6 +65,86 @@ struct EnumStaticMemberTests {
         #expect(r == .int(7))
     }
 
+    @Test func qualifiedWrites() async throws {
+        let r = try await eval("""
+            struct Point {
+                var x: Int
+                mutating func shift() { x += 10 }
+            }
+            func double(_ n: inout Int) { n *= 2 }
+            enum E {
+                static var n = 0
+                static var ratio: Double = 0
+                static var origin = Point(x: 0)
+            }
+            E.n = 1
+            E.n += 2
+            double(&E.n)
+            E.ratio = 3
+            E.origin.x = 4
+            E.origin.x += 1
+            E.origin.shift()
+            (E.n, E.ratio, E.origin.x)
+            """)
+        #expect(r == .tuple([.int(6), .double(3), .int(15)], labels: [nil, nil, nil]))
+    }
+
+    @Test(arguments: ["E.x = 2", "E.x += 1", "E.set()", "E.f = 2"])
+    func writingImmutableStaticFails(statement: String) async throws {
+        await #expect(throws: RuntimeError.self) {
+            _ = try await eval("""
+                enum E {
+                    static let x = 1
+                    static func set() { x = 2 }
+                    static func f() {}
+                }
+                \(statement)
+                """)
+        }
+    }
+
+    @Test func staticsShadowOuterBindings() async throws {
+        let r = try await eval("""
+            var x = 100
+            enum E {
+                static var x = 1
+                static let y = x
+                static func read() -> Int { x }
+                static func write() { x = 5; x += 1 }
+            }
+            let before = E.read()
+            E.write()
+            (E.y, before, E.x, x)
+            """)
+        #expect(r == .tuple([.int(1), .int(1), .int(6), .int(100)], labels: [nil, nil, nil, nil]))
+    }
+
+    @Test func parametersAndLocalsShadowStatics() async throws {
+        let r = try await eval("""
+            enum E {
+                static let x = 1
+                static func param(_ x: Int) -> Int { x }
+                static func local() -> Int { let x = 3; return x }
+            }
+            (E.param(2), E.local())
+            """)
+        #expect(r == .tuple([.int(2), .int(3)], labels: [nil, nil]))
+    }
+
+    /// Statics are visible lexically, not to whatever a static func calls.
+    @Test func calledFreeFunctionKeepsItsOwnScope() async throws {
+        let r = try await eval("""
+            let x = 100
+            func outer() -> Int { x }
+            enum E {
+                static let x = 1
+                static func call() -> Int { outer() }
+            }
+            E.call()
+            """)
+        #expect(r == .int(100))
+    }
+
     @Test func optionalWithoutInitializerIsNil() async throws {
         let r = try await eval("""
             enum E { static var cache: Int? }
