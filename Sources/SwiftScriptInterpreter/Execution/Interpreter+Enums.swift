@@ -22,6 +22,7 @@ extension Interpreter {
         var cases: [EnumDef.Case] = []
         var methods: [String: Function] = [:]
         var staticMembers: [String: Value] = [:]
+        var operatorNames: Set<String> = []
         // Static members live in a scope of their own, which static
         // function bodies and initializers run in: bare names there find
         // the enum's statics before same-named outer variables, but after
@@ -87,6 +88,9 @@ extension Interpreter {
                 )
                 if isStatic {
                     staticMembers[methodName] = .function(fn)
+                    if case .identifier = funcDecl.name.tokenKind {} else {
+                        operatorNames.insert(methodName)
+                    }
                 } else {
                     methods[methodName] = fn
                 }
@@ -110,8 +114,9 @@ extension Interpreter {
                         let type = binding.typeAnnotation?.type
                         if let initializer = binding.initializer {
                             pendingStaticInits.append((propName, type, mutable, initializer.value))
-                        } else if type?.is(OptionalTypeSyntax.self) == true {
-                            // `static var cache: Int?` starts out as nil.
+                        } else if let type, type.is(OptionalTypeSyntax.self)
+                                    || type.is(ImplicitlyUnwrappedOptionalTypeSyntax.self) {
+                            // `static var cache: Int?` (or `Int!`) starts out as nil.
                             staticScope.bind(propName, value: .optional(nil), mutable: mutable, declaredType: type)
                         } else {
                             throw RuntimeError.invalid(
@@ -162,7 +167,10 @@ extension Interpreter {
             staticMembers: staticMembers,
             staticScope: staticScope
         )
-        for (memberName, value) in staticMembers {
+        // Operators stay out: as a value (`sorted(by: <)`) one has to mean
+        // the generic operator, which finds the enum's overload through
+        // `staticMembers` when the operands are enum values.
+        for (memberName, value) in staticMembers where !operatorNames.contains(memberName) {
             staticScope.bind(memberName, value: value, mutable: false)
         }
         for (memberName, type, mutable, expr) in pendingStaticInits {

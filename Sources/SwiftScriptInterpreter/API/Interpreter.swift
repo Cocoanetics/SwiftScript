@@ -414,7 +414,7 @@ public struct EnumDef {
     /// Static functions, computed static properties and `allCases`.
     public var staticMembers: [String: Value] = [:]
     /// Holds the stored static properties, next to a copy of the
-    /// `staticMembers` declared in the enum body. Static functions
+    /// non-operator `staticMembers` declared in the enum body. Static functions
     /// capture it, so bare names resolve lexically.
     let staticScope: Scope
 

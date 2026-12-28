@@ -145,9 +145,30 @@ struct EnumStaticMemberTests {
         #expect(r == .int(100))
     }
 
-    @Test func optionalWithoutInitializerIsNil() async throws {
+    /// An operator used as a value means the generic one, even inside an
+    /// enum that overloads it; enum operands still reach the overload.
+    @Test func ownOperatorOverloadDoesNotCaptureOperatorValues() async throws {
         let r = try await eval("""
-            enum E { static var cache: Int? }
+            enum Level: Int {
+                case low = 1, high
+                static func < (l: Level, r: Level) -> Bool { l.rawValue < r.rawValue }
+                static func + (l: Level, r: Level) -> Level { .high }
+                static let sum = [1, 2, 3].reduce(0, +)
+                static func ranks(_ xs: [Int]) -> [Int] { xs.sorted(by: <) }
+                static func sorted(_ xs: [Level]) -> [Level] { xs.sorted(by: <) }
+            }
+            (Level.ranks([3, 1, 2]), Level.sum, Level.sorted([Level.high, Level.low])[0].rawValue)
+            """)
+        #expect(r == .tuple(
+            [.array([.int(1), .int(2), .int(3)]), .int(6), .int(1)],
+            labels: [nil, nil, nil]
+        ))
+    }
+
+    @Test(arguments: ["Int?", "Int!"])
+    func optionalWithoutInitializerIsNil(type: String) async throws {
+        let r = try await eval("""
+            enum E { static var cache: \(type) }
             E.cache
             """)
         #expect(r == .optional(nil))
