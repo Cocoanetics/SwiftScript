@@ -22,6 +22,15 @@ extension Interpreter {
         var cases: [EnumDef.Case] = []
         var methods: [String: Function] = [:]
         var staticMembers: [String: Value] = [:]
+        var operatorNames: Set<String> = []
+        // Static members live in a scope of their own, which static
+        // function bodies and initializers run in: bare names there find
+        // the enum's statics before same-named outer variables, but after
+        // parameters and locals.
+        let staticScope = Scope(parent: scope)
+        // Evaluated after the enum is registered, so initializers can
+        // reference its cases and earlier static members.
+        var pendingStaticInits: [(name: String, type: TypeSyntax?, mutable: Bool, expr: ExprSyntax)] = []
         var nextIntRawValue: Int = 0
 
         for member in enumDecl.memberBlock.members {
@@ -75,21 +84,47 @@ extension Interpreter {
                     parameters: params,
                     returnType: funcDecl.signature.returnClause?.type,
                     isMutating: false,
-                    kind: .user(body: body.statements, capturedScope: scope)
+                    kind: .user(body: body.statements, capturedScope: isStatic ? staticScope : scope)
                 )
                 if isStatic {
                     staticMembers[methodName] = .function(fn)
+                    if case .identifier = funcDecl.name.tokenKind {} else {
+                        operatorNames.insert(methodName)
+                    }
                 } else {
                     methods[methodName] = fn
                 }
             } else if let varDecl = decl.as(VariableDeclSyntax.self) {
-                // Computed properties — `var label: String { switch … }`.
-                // Stored properties aren't allowed on enums in Swift, so
-                // any binding here must have an accessor block.
+                // Computed properties — `var label: String { switch … }` —
+                // and stored static ones — `static let limit = 10`. Swift
+                // doesn't allow stored instance properties on enums.
                 let isStatic = varDecl.modifiers.contains {
                     $0.name.tokenKind == .keyword(.static)
                 }
+                let mutable = varDecl.bindingSpecifier.tokenKind == .keyword(.var)
                 for binding in varDecl.bindings {
+                    if isStatic, binding.accessorBlock == nil {
+                        guard let ident = binding.pattern.as(IdentifierPatternSyntax.self) else {
+                            throw RuntimeError.unsupported(
+                                "non-identifier enum property pattern",
+                                at: binding.positionAfterSkippingLeadingTrivia.utf8Offset
+                            )
+                        }
+                        let propName = ident.identifier.text
+                        let type = binding.typeAnnotation?.type
+                        if let initializer = binding.initializer {
+                            pendingStaticInits.append((propName, type, mutable, initializer.value))
+                        } else if let type, type.is(OptionalTypeSyntax.self)
+                                    || type.is(ImplicitlyUnwrappedOptionalTypeSyntax.self) {
+                            // `static var cache: Int?` (or `Int!`) starts out as nil.
+                            staticScope.bind(propName, value: .optional(nil), mutable: mutable, declaredType: type)
+                        } else {
+                            throw RuntimeError.invalid(
+                                "static property '\(propName)' must have an initializer"
+                            )
+                        }
+                        continue
+                    }
                     guard let ident = binding.pattern.as(IdentifierPatternSyntax.self),
                           let accessorBlock = binding.accessorBlock
                     else { continue }
@@ -99,7 +134,7 @@ extension Interpreter {
                         name: "\(name).\(propName)",
                         parameters: [],
                         returnType: binding.typeAnnotation?.type,
-                        kind: .user(body: body, capturedScope: scope)
+                        kind: .user(body: body, capturedScope: isStatic ? staticScope : scope)
                     )
                     // Stored under `methods` so the existing zero-arg
                     // member-access fallback in `lookupProperty` finds it.
@@ -129,8 +164,25 @@ extension Interpreter {
             cases: cases,
             rawType: rawType,
             methods: methods,
-            staticMembers: staticMembers
+            staticMembers: staticMembers,
+            staticScope: staticScope
         )
+        // Operators stay out: as a value (`sorted(by: <)`) one has to mean
+        // the generic operator, which finds the enum's overload through
+        // `staticMembers` when the operands are enum values.
+        for (memberName, value) in staticMembers where !operatorNames.contains(memberName) {
+            staticScope.bind(memberName, value: value, mutable: false)
+        }
+        for (memberName, type, mutable, expr) in pendingStaticInits {
+            // Checked here rather than in the walk: the annotation may name
+            // the enum itself.
+            if let type { try validateType(type) }
+            var value = try await evaluate(expr, expecting: type, in: staticScope)
+            if let type {
+                value = try await coerce(value: value, expr: expr, toType: type, in: .binding)
+            }
+            staticScope.bind(memberName, value: value, mutable: mutable, declaredType: type)
+        }
         // `@Suite enum Fixtures { … }` — record host-registered
         // attributes, same as the struct / class paths.
         try await recordAttributedDeclarations(

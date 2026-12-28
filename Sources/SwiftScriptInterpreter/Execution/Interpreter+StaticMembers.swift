@@ -57,11 +57,11 @@ extension Interpreter {
             }
         }
         // User-defined enum: cases double as static-style accessors.
-        if enumDefs[typeName] != nil {
+        if let def = enumDefs[typeName] {
             if let caseValue = enumCaseAccess(typeName: typeName, caseName: member) {
                 return caseValue
             }
-            if let v = enumDefs[typeName]?.staticMembers[member] {
+            if let v = def.staticScope.lookupLocal(member)?.value ?? def.staticMembers[member] {
                 return v
             }
         }
