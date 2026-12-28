@@ -1439,9 +1439,9 @@ func renderGates(
     _ directives: [GateDirective],
     sig: ResolvedSignature,
     indent: String
-) -> (prologue: [String], callArgs: String, anyAsync: Bool) {
+) -> (prologue: [String], callArgs: String) {
     guard !directives.isEmpty else {
-        return ([], unboxedCallArgs(for: sig), false)
+        return ([], unboxedCallArgs(for: sig))
     }
     var prologue: [String] = []
     let directivesByIndex: [Int: GateDirective] =
@@ -1524,7 +1524,7 @@ func renderGates(
     let callArgs = zip(sig.parameters, unboxed)
         .map { (p, u) in (p.label == "_" ? "" : "\(p.label): ") + u }
         .joined(separator: ", ")
-    return (prologue, callArgs, true)
+    return (prologue, callArgs)
 }
 
 // MARK: - Unified closure-emit helper
@@ -1566,6 +1566,8 @@ struct EmitConfig {
     let returnType: BridgedType?
     let isOptional: Bool
     let isThrowing: Bool
+    /// Whether the bridged call itself is async. Gates carry their own
+    /// `await` in the prologue and don't make the call async.
     let isAsync: Bool
     let tupleElements: [BridgedType]
     /// Extra body lines emitted between the receiver unbox and the
@@ -2437,10 +2439,7 @@ for annotated in prioritizedSymbols {
                 returnType: methodReturn,
                 isOptional: sig.returnIsOptional,
                 isThrowing: isThrowing(sym),
-                // Sandbox/network gates use `await` on the bound shell's
-                // `Sandbox.authorize(_:)`, so any gated bridge becomes
-                // async even if the underlying Swift call is sync.
-                isAsync: isAsync(sym) || methodGated.anyAsync,
+                isAsync: isAsync(sym),
                 tupleElements: sig.returnTupleElements,
                 prologue: methodGated.prologue
             )
@@ -2610,7 +2609,7 @@ for annotated in prioritizedSymbols {
                 returnType: recvType,
                 isOptional: failable,
                 isThrowing: isThrowing(sym),
-                isAsync: isAsync(sym) || initGated.anyAsync,
+                isAsync: isAsync(sym),
                 tupleElements: [],
                 prologue: initGated.prologue
             )))
@@ -2801,7 +2800,7 @@ for annotated in prioritizedSymbols {
             returnType: sig.returnType,
             isOptional: sig.returnIsOptional,
             isThrowing: isThrowing(sym),
-            isAsync: isAsync(sym) || staticGated.anyAsync,
+            isAsync: isAsync(sym),
             tupleElements: sig.returnTupleElements,
             prologue: staticGated.prologue
         )))
