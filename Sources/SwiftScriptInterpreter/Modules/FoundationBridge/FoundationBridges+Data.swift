@@ -135,7 +135,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return boxOpaque(try await Data(contentsOf: arg0), typeName: "Data")
+            return boxOpaque(try Data(contentsOf: arg0), typeName: "Data")
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -152,7 +152,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.write(to: arg0)
+            try recv.write(to: arg0)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -170,7 +170,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.write(to: arg0)
+            try recv.write(to: arg0)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))

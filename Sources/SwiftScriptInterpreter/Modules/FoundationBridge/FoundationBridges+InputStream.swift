@@ -28,7 +28,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        if let _v = await InputStream(url: arg0) {
+        if let _v = InputStream(url: arg0) {
             return .optional(boxOpaque(_v, typeName: "InputStream"))
         }
         return .optional(nil)
@@ -43,7 +43,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        if let _v = await InputStream(fileAtPath: arg0) {
+        if let _v = InputStream(fileAtPath: arg0) {
             return .optional(boxOpaque(_v, typeName: "InputStream"))
         }
         return .optional(nil)

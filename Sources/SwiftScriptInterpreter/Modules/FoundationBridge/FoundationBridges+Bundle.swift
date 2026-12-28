@@ -178,7 +178,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        if let _v = await Bundle(path: arg0) {
+        if let _v = Bundle(path: arg0) {
             return .optional(boxOpaque(_v, typeName: "Bundle"))
         }
         return .optional(nil)
@@ -193,7 +193,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        if let _v = await Bundle(url: arg0) {
+        if let _v = Bundle(url: arg0) {
             return .optional(boxOpaque(_v, typeName: "Bundle"))
         }
         return .optional(nil)
