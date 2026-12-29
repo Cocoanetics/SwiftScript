@@ -186,16 +186,18 @@ extension Interpreter {
             // path (`handle.request.httpBody`, `wrapper.data.append(…)`):
             // read the opaque receiver, run the .mutatingMethod bridge,
             // and write the updated box back through the same path.
-            if base.is(MemberAccessExprSyntax.self),
-               let path = parseLValuePath(base),
-               let result = try await tryChainedMutatingMethodCall(
-                   methodName: methodName,
-                   path: path,
-                   call: call,
-                   in: scope
-               )
-            {
-                return result
+            var receiverRoot: LValueRoot?
+            if base.is(MemberAccessExprSyntax.self), let path = parseLValuePath(base) {
+                let root = try await resolveRoot(path, in: scope)
+                if let result = try await tryChainedMutatingMethodCall(
+                    methodName: methodName,
+                    root: root,
+                    call: call,
+                    in: scope
+                ) {
+                    return result
+                }
+                receiverRoot = root
             }
             if let ref = base.as(DeclReferenceExprSyntax.self),
                isTypeName(ref.baseName.text)
@@ -230,7 +232,12 @@ extension Interpreter {
                 }
                 return try await invoke(fn, args: args)
             }
-            let receiver = try await evaluate(base, in: scope)
+            let receiver: Value
+            if let receiverRoot {
+                receiver = try await evaluate(base, from: receiverRoot, in: scope)
+            } else {
+                receiver = try await evaluate(base, in: scope)
+            }
             // User-defined struct methods: declared param types mean we
             // need the same coercion path as ordinary user-function calls
             // (otherwise `v.scaled(by: 2)` passes Int to a Double param).
@@ -271,11 +278,17 @@ extension Interpreter {
                             "cannot use mutating member '\(methodName)' on a non-variable receiver"
                         )
                     }
-                    let (path, scope) = resolveStaticBase(parsedPath, in: scope)
+                    let root: LValueRoot
+                    if let receiverRoot {
+                        root = receiverRoot
+                    } else {
+                        root = try await resolveRoot(parsedPath, in: scope)
+                    }
+                    let (path, scope) = (root.path, root.scope)
                     guard let binding = scope.lookup(path.base) else {
                         throw RuntimeError.invalid("cannot find '\(path.base)' in scope")
                     }
-                    guard binding.mutable else {
+                    guard binding.mutable || isReference(binding.value) else {
                         throw RuntimeError.invalid(
                             "cannot use mutating member on immutable value: '\(path.base)' is a 'let' constant"
                         )
@@ -457,8 +470,14 @@ extension Interpreter {
             // expression, and arrange for writeback after the call.
             if let inoutExpr = argSyntax.expression.as(InOutExprSyntax.self) {
                 let inner = inoutExpr.expression
-                let value = try await evaluate(inner, in: scope)
-                args.append(value)
+                var root: LValueRoot?
+                if inner.is(MemberAccessExprSyntax.self), let path = parseLValuePath(inner) {
+                    let resolved = try await resolveRoot(path, in: scope)
+                    args.append(try await evaluate(inner, from: resolved, in: scope))
+                    root = resolved
+                } else {
+                    args.append(try await evaluate(inner, in: scope))
+                }
                 if i < fn.parameters.count, fn.parameters[i].isInout {
                     if let ref = inner.as(DeclReferenceExprSyntax.self) {
                         let name = ref.baseName.text
@@ -469,9 +488,9 @@ extension Interpreter {
                                 )
                             }
                         }))
-                    } else if let path = parseLValuePath(inner) {
+                    } else if let root {
                         inoutWritebacks.append((i, { newValue in
-                            try await self.writeLValuePath(path, value: newValue, in: scope)
+                            try await self.writeLValuePath(root.path, value: newValue, in: root.scope)
                         }))
                     }
                 }
@@ -860,19 +879,19 @@ extension Interpreter {
     ///      mutating-method call site.
     /// Bridged `.mutatingMethod` dispatch when the receiver is a
     /// member-access l-value path (`obj.buf.append(…)`) rather than a
-    /// bare variable. Reads the opaque receiver at `path`, runs the
-    /// bridge, and writes the returned box back through `path`.
+    /// bare variable. Reads the opaque receiver at `root`, runs the
+    /// bridge, and writes the returned box back through it.
     /// Returns nil (so the caller falls through) when the receiver
     /// isn't opaque, has no matching mutating bridge, or the path
     /// doesn't resolve.
     func tryChainedMutatingMethodCall(
         methodName: String,
-        path: LValuePath,
+        root: LValueRoot,
         call: FunctionCallExprSyntax,
         in scope: Scope
     ) async throws -> Value? {
         guard call.trailingClosure == nil else { return nil }
-        guard let receiver = try readLValuePath(path, in: scope),
+        guard let receiver = try readLValuePath(root.path, in: root.scope),
               case .opaque(let opaqueType, _) = receiver
         else { return nil }
         let argSyntaxes = Array(call.arguments)
@@ -890,7 +909,7 @@ extension Interpreter {
         // `writeLValuePath` writes in place through a class boundary
         // (so `let h` on a class still mutates its Data property) and
         // enforces `let` immutability for pure-value chains.
-        try await writeLValuePath(path, value: updated, in: scope)
+        try await writeLValuePath(root.path, value: updated, in: root.scope)
         return result
     }
 

@@ -39,6 +39,66 @@ extension Interpreter {
         return (LValuePath(base: member, steps: Array(path.steps.dropFirst())), staticScope)
     }
 
+    /// Where an l-value path starts, for one read-modify-write.
+    struct LValueRoot {
+        let path: LValuePath
+        /// Scope to look `path.base` up in. Only for the path itself: the
+        /// rest of the statement keeps evaluating in its own scope.
+        let scope: Scope
+        /// True if `path.base` is a computed property; `scope` then holds
+        /// the value its getter returned.
+        let isComputed: Bool
+    }
+
+    /// `resolveStaticBase`, plus running the getter when the path goes
+    /// through a computed property (`E.current.n`). Resolve once per
+    /// statement, so the getter runs once. The result is bound immutable:
+    /// writes reach a class instance it returned, but not a value type.
+    func resolveRoot(_ path: LValuePath, in scope: Scope) async throws -> LValueRoot {
+        let (path, scope) = resolveStaticBase(path, in: scope)
+        guard !path.steps.isEmpty, let binding = scope.lookup(path.base), binding.isGetter else {
+            return LValueRoot(path: path, scope: scope, isComputed: false)
+        }
+        let resultScope = Scope()
+        resultScope.bind(path.base, value: try await read(binding), mutable: false)
+        return LValueRoot(path: path, scope: resultScope, isComputed: true)
+    }
+
+    /// Evaluate `expr`, the expression `root` was resolved from, without
+    /// running a computed root's getter again.
+    func evaluate(_ expr: ExprSyntax, from root: LValueRoot, in scope: Scope) async throws -> Value {
+        guard root.isComputed, let binding = root.scope.lookup(root.path.base) else {
+            return try await evaluate(expr, in: scope)
+        }
+        var accesses: [MemberAccessExprSyntax] = []
+        var current = expr
+        while accesses.count < root.path.steps.count,
+              let access = current.as(MemberAccessExprSyntax.self), let base = access.base
+        {
+            accesses.append(access)
+            current = base
+        }
+        var value = binding.value
+        for access in accesses.reversed() {
+            value = try await lookupProperty(
+                access.declName.baseName.text,
+                on: value,
+                at: access.positionAfterSkippingLeadingTrivia.utf8Offset
+            )
+        }
+        return value
+    }
+
+    /// True for a script class instance or a bridged reference type, whose
+    /// members can be written even through an immutable binding.
+    func isReference(_ value: Value) -> Bool {
+        switch value {
+        case .classInstance: return true
+        case .opaque(let typeName, _): return isAutoBridgedClass(typeName)
+        default: return false
+        }
+    }
+
     /// Read the value at `path`. Returns nil if any step doesn't resolve.
     func readLValuePath(_ path: LValuePath, in scope: Scope) throws -> Value? {
         let (path, scope) = resolveStaticBase(path, in: scope)

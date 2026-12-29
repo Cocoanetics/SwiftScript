@@ -205,3 +205,202 @@ struct EnumStaticMemberTests {
         #expect(offset == 20)
     }
 }
+
+/// Regression coverage for issue #31: reading a computed static property
+/// of an enum runs its getter instead of returning it.
+@Suite("Computed static enum members (issue #31)")
+struct EnumComputedStaticTests {
+    private func eval(_ source: String) async throws -> Value {
+        try await Interpreter().eval(source)
+    }
+
+    @Test(arguments: ["{ 5 }", "{ return 5 }", "{ get { 5 } }"])
+    func computedStaticReturnsValue(accessor: String) async throws {
+        let r = try await eval("""
+            enum E { static var y: Int \(accessor) }
+            E.y
+            """)
+        #expect(r == .int(5))
+    }
+
+    @Test func getterReadsSiblings() async throws {
+        let r = try await eval("""
+            let x = 100
+            enum E {
+                static var all: Int { x + later + f() }
+                static let x = 1
+                static var later: Int { E.x + 1 }
+                static func f() -> Int { 10 }
+            }
+            E.all
+            """)
+        #expect(r == .int(13))
+    }
+
+    @Test func staticFuncAndInitializerReadComputed() async throws {
+        let r = try await eval("""
+            let y = 100
+            enum E {
+                static let stored = y + 1
+                static var y: Int { 5 }
+                static func f() -> Int { y * 2 }
+            }
+            (E.stored, E.f())
+            """)
+        #expect(r == .tuple([.int(6), .int(10)], labels: [nil, nil]))
+    }
+
+    @Test func getterRunsOnEveryRead() async throws {
+        let r = try await eval("""
+            enum E {
+                static var n = 1
+                static var doubled: Int { n * 2 }
+            }
+            let before = E.doubled
+            E.n = 5
+            (before, E.doubled)
+            """)
+        #expect(r == .tuple([.int(2), .int(10)], labels: [nil, nil]))
+    }
+
+    @Test func getterCoercesToDeclaredType() async throws {
+        let r = try await eval("""
+            enum E { static var y: Double { 5 } }
+            E.y
+            """)
+        #expect(r == .double(5))
+    }
+
+    @Test func getterReturnsOwnCase() async throws {
+        let r = try await eval("""
+            enum Level {
+                case low, high
+                static var fallback: Level { Level.high }
+            }
+            Level.fallback
+            """)
+        #expect(r == .enumValue(typeName: "Level", caseName: "high", associatedValues: []))
+    }
+
+    @Test func optionalBindingShorthandRunsGetter() async throws {
+        let r = try await eval("""
+            enum E {
+                static var y: Int? { 5 }
+                static func f() -> Int {
+                    if let y { return y }
+                    return 0
+                }
+            }
+            E.f()
+            """)
+        #expect(r == .int(5))
+    }
+
+    @Test func computedClosureIsCallable() async throws {
+        let r = try await eval("""
+            enum E {
+                static var twice: (Int) -> Int { { n in n * 2 } }
+                static func f() -> Int { twice(4) }
+            }
+            (E.twice(3), E.f())
+            """)
+        #expect(r == .tuple([.int(6), .int(8)], labels: [nil, nil]))
+    }
+
+    @Test func declaredAllCasesReplacesSynthesized() async throws {
+        let r = try await eval("""
+            enum Level: CaseIterable {
+                case low, high
+                static var allCases: [Level] { [Level.high] }
+            }
+            Level.allCases.count
+            """)
+        #expect(r == .int(1))
+    }
+
+    @Test(arguments: ["E.y = 2", "E.y += 1", "E.set()"])
+    func writingGetOnlyStaticFails(statement: String) async throws {
+        await #expect(throws: RuntimeError.self) {
+            _ = try await eval("""
+                enum E {
+                    static var y: Int { 5 }
+                    static func set() { y = 2 }
+                }
+                \(statement)
+                """)
+        }
+    }
+
+    /// Writes through a computed static that returns a class instance land
+    /// on the instance, and run the getter once each.
+    @Test(arguments: [
+        ("Registry.current.n = 5", 5),
+        ("Registry.current.n += 5", 6),
+        ("Registry.assign()", 5),
+        ("Registry.add()", 6),
+        ("Registry.current.point.x = 5", 5),
+        ("Registry.current.point.shift()", 11),
+        ("double(&Registry.current.n)", 2),
+        ("Registry.current.data.append(5)", 5),
+    ])
+    func writesThroughReturnedInstance(statement: String, expected: Int) async throws {
+        let r = try await eval("""
+            import Foundation
+            struct Point {
+                var x = 1
+                mutating func shift() { x += 10 }
+            }
+            class Counter {
+                var n = 1
+                var point = Point()
+                var data = Data([1])
+            }
+            func double(_ n: inout Int) { n *= 2 }
+            enum Registry {
+                static let counter = Counter()
+                static var reads = 0
+                static var current: Counter { reads += 1; return counter }
+                static func assign() { current.n = 5 }
+                static func add() { current.n += 5 }
+            }
+            \(statement)
+            let c = Registry.counter
+            (max(c.n, c.point.x, Int(c.data[c.data.count - 1])), Registry.reads)
+            """)
+        #expect(r == .tuple([.int(expected), .int(1)], labels: [nil, nil]))
+    }
+
+    @Test(arguments: [
+        "E.origin.x = 5", "E.origin.x += 5", "E.origin.shift()", "double(&E.origin.x)", "E.set()",
+    ])
+    func writingIntoReturnedStructFails(statement: String) async throws {
+        await #expect(throws: RuntimeError.self) {
+            _ = try await eval("""
+                struct Point {
+                    var x: Int
+                    mutating func shift() { x += 10 }
+                }
+                func double(_ n: inout Int) { n *= 2 }
+                enum E {
+                    static var origin: Point { Point(x: 1) }
+                    static func set() { origin.x = 5 }
+                }
+                \(statement)
+                """)
+        }
+    }
+
+    @Test func methodCallThroughGetterRunsItOnce() async throws {
+        let r = try await eval("""
+            class Box { var items = [3, 1, 2] }
+            enum E {
+                static let box = Box()
+                static var reads = 0
+                static var current: Box { reads += 1; return box }
+            }
+            let sorted = E.current.items.sorted()
+            (sorted[0], E.reads)
+            """)
+        #expect(r == .tuple([.int(1), .int(1)], labels: [nil, nil]))
+    }
+}

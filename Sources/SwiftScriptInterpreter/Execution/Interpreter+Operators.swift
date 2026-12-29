@@ -371,11 +371,12 @@ extension Interpreter {
 
         // `obj.prop += rhs` and chained forms `b.p.x += rhs`.
         if let parsedPath = parseLValuePath(lhs), !parsedPath.steps.isEmpty {
-            let (path, target) = resolveStaticBase(parsedPath, in: scope)
+            let root = try await resolveRoot(parsedPath, in: scope)
+            let (path, target) = (root.path, root.scope)
             guard let binding = target.lookup(path.base) else {
                 throw RuntimeError.invalid("cannot find '\(path.base)' in scope")
             }
-            guard binding.mutable else {
+            guard binding.mutable || isReference(binding.value) else {
                 let label = (path.base == "self") ? "'self' is immutable"
                                                   : "'\(path.base)' is a 'let' constant"
                 throw RuntimeError.invalid(
@@ -599,21 +600,21 @@ extension Interpreter {
 
         // Property assignment chain: `p.x = …`, `line.start.x = …`, etc.
         // Walk the LHS as an l-value path and write back through the chain.
-        if var path = parseLValuePath(lhs), !path.steps.isEmpty {
+        if let parsedPath = parseLValuePath(lhs), !parsedPath.steps.isEmpty {
             // Implicit-self precedence: if the path's base names a stored
             // property of the current `self` *and* any outer-captured var
             // also has that name, prefer the property. Mirrors the
             // identifier-read precedence rule.
-            let baseOwner = scope.lookupWithOwner(path.base)
+            let baseOwner = scope.lookupWithOwner(parsedPath.base)
             let selfOwner = scope.lookupWithOwner("self")
             if let (selfBinding, selfScope) = selfOwner {
                 let baseInsideMethod = baseOwner.map { selfScope.isAncestor(of: $0.1) } ?? false
                 if !baseInsideMethod {
                     if case .structValue(_, let fields) = selfBinding.value,
-                       fields.contains(where: { $0.name == path.base })
+                       fields.contains(where: { $0.name == parsedPath.base })
                     {
                         let rewritten = LValuePath(
-                            base: "self", steps: [path.base] + path.steps
+                            base: "self", steps: [parsedPath.base] + parsedPath.steps
                         )
                         var newValue = try await evaluate(rhs, in: scope)
                         if let leafType = leafPropertyType(selfBinding.value, steps: rewritten.steps) {
@@ -623,10 +624,10 @@ extension Interpreter {
                         return .void
                     }
                     if case .classInstance(let inst) = selfBinding.value,
-                       inst.fields.contains(where: { $0.name == path.base })
+                       inst.fields.contains(where: { $0.name == parsedPath.base })
                     {
                         let rewritten = LValuePath(
-                            base: "self", steps: [path.base] + path.steps
+                            base: "self", steps: [parsedPath.base] + parsedPath.steps
                         )
                         var newValue = try await evaluate(rhs, in: scope)
                         if let leafType = leafPropertyType(selfBinding.value, steps: rewritten.steps) {
@@ -638,8 +639,8 @@ extension Interpreter {
                 }
             }
             // `E.x = …` on an enum's static property.
-            let target: Scope
-            (path, target) = resolveStaticBase(path, in: scope)
+            let root = try await resolveRoot(parsedPath, in: scope)
+            let (path, target) = (root.path, root.scope)
             guard let binding = target.lookup(path.base) else {
                 throw RuntimeError.invalid("cannot find '\(path.base)' in scope")
             }
@@ -660,17 +661,7 @@ extension Interpreter {
             // the very first hop crosses a class instance — including
             // an `.opaque` whose underlying payload is a Foundation
             // reference type (auto-bridged classes like JSONEncoder).
-            let rootIsClass = (path.steps.count > 0)
-                && {
-                    if case .classInstance = binding.value { return true }
-                    if case .opaque(let typeName, _) = binding.value,
-                       isAutoBridgedClass(typeName)
-                    {
-                        return true
-                    }
-                    return false
-                }()
-            if !rootIsClass {
+            if !isReference(binding.value) {
                 guard binding.mutable else {
                     let label = (path.base == "self") ? "'self' is immutable"
                                                       : "'\(path.base)' is a 'let' constant"

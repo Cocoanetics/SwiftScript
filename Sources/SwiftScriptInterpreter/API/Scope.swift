@@ -17,6 +17,13 @@ public final class Scope {
         bindings[name] = Binding(value: value, mutable: mutable, declaredType: declaredType)
     }
 
+    /// Bind a computed property, whose getter runs each time it is read.
+    func bindGetter(_ name: String, _ getter: Function) {
+        var binding = Binding(value: .function(getter), mutable: false, declaredType: getter.returnType)
+        binding.isGetter = true
+        bindings[name] = binding
+    }
+
     public func lookup(_ name: String) -> Binding? {
         if let b = bindings[name] { return b }
         return parent?.lookup(name)
@@ -65,6 +72,9 @@ public final class Scope {
         /// Used by strict-element checks for mutating methods like
         /// `arr.append(x)` and `arr[i] = x`.
         public let declaredType: TypeSyntax?
+        /// True for a computed property: `value` holds its getter, which
+        /// `Interpreter.read(_:)` runs on every access.
+        var isGetter = false
 
         public init(value: Value, mutable: Bool, declaredType: TypeSyntax? = nil) {
             self.value = value
