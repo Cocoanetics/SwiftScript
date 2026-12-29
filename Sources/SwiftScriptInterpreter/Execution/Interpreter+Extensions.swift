@@ -71,6 +71,7 @@ extension Interpreter {
                 }
                 continue
             }
+            throw unsupportedMember(decl)
         }
 
         return .void
