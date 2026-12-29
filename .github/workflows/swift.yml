@@ -124,9 +124,19 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Build & test (Android emulator)
+        # Takes ~5 min. If the emulator fails to launch, the action never
+        # reaches its own `killall crashpad_handler` and hangs, so fail
+        # here instead of idling until the job limit.
+        timeout-minutes: 20
         uses: skiptools/swift-android-action@v2
         with:
           swift-version: "6.4.2"
           # The default GitHub Linux runner has ~14 GiB free; the SDK,
           # NDK, and emulator together push past that without cleanup.
           free-disk-space: true
+          # Always cold-boot. The action caches the AVD including a RAM
+          # snapshot taken right after boot; restored on another runner it
+          # can report `sys.boot_completed` with system services missing,
+          # and every run hitting that cache entry then fails (#34).
+          # The remaining flags are the action's defaults.
+          android-emulator-options: -no-snapshot -no-window -noaudio -no-boot-anim
