@@ -370,8 +370,9 @@ extension Interpreter {
         }
 
         // `obj.prop += rhs` and chained forms `b.p.x += rhs`.
-        if let path = parseLValuePath(lhs), !path.steps.isEmpty {
-            guard let binding = scope.lookup(path.base) else {
+        if let parsedPath = parseLValuePath(lhs), !parsedPath.steps.isEmpty {
+            let (path, target) = resolveStaticBase(parsedPath, in: scope)
+            guard let binding = target.lookup(path.base) else {
                 throw RuntimeError.invalid("cannot find '\(path.base)' in scope")
             }
             guard binding.mutable else {
@@ -381,7 +382,7 @@ extension Interpreter {
                     "left side of mutating operator isn't mutable: \(label)"
                 )
             }
-            guard let lhsValue = try readLValuePath(path, in: scope) else {
+            guard let lhsValue = try readLValuePath(path, in: target) else {
                 throw RuntimeError.invalid("cannot resolve '\(path.steps.joined(separator: "."))'")
             }
             var rhsValue = try await evaluate(rhs, in: scope)
@@ -391,7 +392,7 @@ extension Interpreter {
                 lhs: lhsValue, lhsExpr: lhs,
                 rhs: rhsValue, rhsExpr: rhs
             )
-            try await writeLValuePath(path, value: newValue, in: scope)
+            try await writeLValuePath(path, value: newValue, in: target)
             return .void
         }
 
@@ -598,7 +599,7 @@ extension Interpreter {
 
         // Property assignment chain: `p.x = …`, `line.start.x = …`, etc.
         // Walk the LHS as an l-value path and write back through the chain.
-        if let path = parseLValuePath(lhs), !path.steps.isEmpty {
+        if var path = parseLValuePath(lhs), !path.steps.isEmpty {
             // Implicit-self precedence: if the path's base names a stored
             // property of the current `self` *and* any outer-captured var
             // also has that name, prefer the property. Mirrors the
@@ -636,8 +637,22 @@ extension Interpreter {
                     }
                 }
             }
-            guard let binding = scope.lookup(path.base) else {
+            // `E.x = …` on an enum's static property.
+            let target: Scope
+            (path, target) = resolveStaticBase(path, in: scope)
+            guard let binding = target.lookup(path.base) else {
                 throw RuntimeError.invalid("cannot find '\(path.base)' in scope")
+            }
+            if path.steps.isEmpty {
+                guard binding.mutable else {
+                    throw RuntimeError.invalid("cannot assign to value: '\(path.base)' is a 'let' constant")
+                }
+                var newValue = try await evaluate(rhs, expecting: binding.declaredType, in: scope)
+                if let type = binding.declaredType {
+                    newValue = try await coerce(value: newValue, expr: rhs, toType: type, in: .argument)
+                }
+                target.assign(path.base, value: newValue)
+                return .void
             }
             // Class roots: a `let alias = shape` still allows
             // `alias.numberOfSides = …` because the let only freezes the
@@ -719,13 +734,13 @@ extension Interpreter {
                 if let willSet = lookupClassWillSet(on: def, path.steps[0]) {
                     _ = try await invokeClassMethod(willSet, on: inst, def: def, args: [newValue])
                 }
-                try await writeLValuePath(path, value: newValue, in: scope)
+                try await writeLValuePath(path, value: newValue, in: target)
                 if let didSet = lookupClassDidSet(on: def, path.steps[0]) {
                     _ = try await invokeClassMethod(didSet, on: inst, def: def, args: [oldValue])
                 }
                 return .void
             }
-            try await writeLValuePath(path, value: newValue, in: scope)
+            try await writeLValuePath(path, value: newValue, in: target)
             return .void
         }
         throw RuntimeError.invalid(

@@ -222,7 +222,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        if let _v = await FileHandle(forReadingAtPath: arg0) {
+        if let _v = FileHandle(forReadingAtPath: arg0) {
             return .optional(boxOpaque(_v, typeName: "FileHandle"))
         }
         return .optional(nil)
@@ -237,7 +237,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        if let _v = await FileHandle(forWritingAtPath: arg0) {
+        if let _v = FileHandle(forWritingAtPath: arg0) {
             return .optional(boxOpaque(_v, typeName: "FileHandle"))
         }
         return .optional(nil)
@@ -252,7 +252,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        if let _v = await FileHandle(forUpdatingAtPath: arg0) {
+        if let _v = FileHandle(forUpdatingAtPath: arg0) {
             return .optional(boxOpaque(_v, typeName: "FileHandle"))
         }
         return .optional(nil)
@@ -268,7 +268,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return boxOpaque(try await FileHandle(forReadingFrom: arg0), typeName: "FileHandle")
+            return boxOpaque(try FileHandle(forReadingFrom: arg0), typeName: "FileHandle")
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -284,7 +284,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return boxOpaque(try await FileHandle(forWritingTo: arg0), typeName: "FileHandle")
+            return boxOpaque(try FileHandle(forWritingTo: arg0), typeName: "FileHandle")
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -300,7 +300,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return boxOpaque(try await FileHandle(forUpdating: arg0), typeName: "FileHandle")
+            return boxOpaque(try FileHandle(forUpdating: arg0), typeName: "FileHandle")
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
