@@ -145,7 +145,8 @@ work — and won't:
   producing a different value than stock Swift.
 - **Some member declarations.** Nested types, member `typealias`es, `deinit`,
   `#if` blocks inside a type, subscripts other than
-  `subscript(dynamicMember:)`, and `init`s in enums or extensions aren't
+  `subscript(dynamicMember: String)` in a struct or class body, overloaded
+  dynamic-member subscripts, and `init`s in enums or extensions aren't
   implemented yet. Each fails with an `unsupported` error at the declaration.
 - **Objective-C interop / `@objc` / KVO / `NotificationCenter` selectors.**
   The Foundation bridge is value-shaped: methods that return values, not

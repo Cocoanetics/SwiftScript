@@ -75,13 +75,43 @@ struct UnsupportedMemberTests {
         )
     }
 
-    @Test(arguments: ["struct", "class"])
-    func dynamicMemberSubscriptStillWorks(keyword: String) async throws {
+    @Test(arguments: ["struct", "class"], [
+        "KeyPath<Point, Int>", "WritableKeyPath<Point, Int>",
+        "ReferenceWritableKeyPath<Point, Int>", "Swift.KeyPath<Point, Int>",
+    ])
+    func keyPathDynamicMemberFailsAtDeclaration(keyword: String, type: String) async throws {
+        let member = "subscript(dynamicMember kp: \(type)) -> Int { 0 }"
+        try await expectUnsupported(
+            "struct Point { var x: Int }\n@dynamicMemberLookup\n\(keyword) Box {\n    \(member)\n}",
+            "subscript in member position",
+            at: member
+        )
+    }
+
+    @Test(arguments: ["struct", "class"], ["String", "KeyPath<Point, Int>"])
+    func overloadedDynamicMemberFailsAtSecondDeclaration(keyword: String, type: String) async throws {
+        let second = "subscript(dynamicMember other: \(type)) -> Int { 0 }"
+        try await expectUnsupported(
+            """
+            struct Point { var x: Int }
+            @dynamicMemberLookup
+            \(keyword) Box {
+                subscript(dynamicMember name: String) -> String { name }
+                \(second)
+            }
+            """,
+            "overloaded dynamicMember subscript in member position",
+            at: second
+        )
+    }
+
+    @Test(arguments: ["struct", "class"], ["String", "Swift.String"])
+    func dynamicMemberSubscriptStillWorks(keyword: String, type: String) async throws {
         let interp = Interpreter()
         let result = try await interp.eval("""
             @dynamicMemberLookup
             \(keyword) Echo {
-                subscript(dynamicMember name: String) -> String {
+                subscript(dynamicMember name: \(type)) -> String {
                     get { name + "!" }
                 }
             }

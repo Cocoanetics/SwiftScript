@@ -136,7 +136,7 @@ extension Interpreter {
                 // modeled yet — they'd need a separate dispatch path —
                 // so they're refused here rather than dropped.
                 dynamicMemberSubscript = try makeDynamicMemberSubscript(
-                    subscriptDecl, owner: name, scope: scope
+                    subscriptDecl, owner: name, scope: scope, existing: dynamicMemberSubscript
                 )
             } else {
                 throw unsupportedMember(decl)
@@ -190,7 +190,7 @@ extension Interpreter {
         )
     }
 
-    /// If `subscriptDecl` matches the `subscript(dynamicMember:)` shape
+    /// If `subscriptDecl` matches the `subscript(dynamicMember: String)` shape
     /// expected by `@dynamicMemberLookup`, build a one-arg Function
     /// from its getter body so we can dispatch member-access misses
     /// through it. Throws for every other subscript shape, which the
@@ -198,16 +198,24 @@ extension Interpreter {
     func makeDynamicMemberSubscript(
         _ subscriptDecl: SubscriptDeclSyntax,
         owner: String,
-        scope: Scope
+        scope: Scope,
+        existing: Function?
     ) throws -> Function {
+        guard existing == nil else {
+            throw RuntimeError.unsupported(
+                "overloaded dynamicMember subscript in member position",
+                at: subscriptDecl.positionAfterSkippingLeadingTrivia.utf8Offset
+            )
+        }
         let params = subscriptDecl.parameterClause.parameters
         guard params.count == 1,
               let param = params.first,
               param.firstName.text == "dynamicMember",
+              ["String", "Swift.String"].contains(param.type.trimmedDescription),
               let accessorBlock = subscriptDecl.accessorBlock
         else {
             throw RuntimeError.unsupported(
-                "subscript in member position — only `subscript(dynamicMember:)` is implemented",
+                "subscript in member position — only `subscript(dynamicMember: String)` is implemented",
                 at: subscriptDecl.positionAfterSkippingLeadingTrivia.utf8Offset
             )
         }

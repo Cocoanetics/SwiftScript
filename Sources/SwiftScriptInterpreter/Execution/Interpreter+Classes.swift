@@ -262,7 +262,7 @@ extension Interpreter {
                 }
             } else if let subscriptDecl = decl.as(SubscriptDeclSyntax.self) {
                 dynamicMemberSubscript = try makeDynamicMemberSubscript(
-                    subscriptDecl, owner: name, scope: scope
+                    subscriptDecl, owner: name, scope: scope, existing: dynamicMemberSubscript
                 )
             } else {
                 throw unsupportedMember(decl)
