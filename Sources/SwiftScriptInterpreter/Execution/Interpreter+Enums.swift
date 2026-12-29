@@ -145,6 +145,8 @@ extension Interpreter {
                         methods[propName] = fn
                     }
                 }
+            } else {
+                throw unsupportedMember(decl)
             }
         }
 

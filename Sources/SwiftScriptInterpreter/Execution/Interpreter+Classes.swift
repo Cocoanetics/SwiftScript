@@ -261,9 +261,11 @@ extension Interpreter {
                     methods[methodName] = fn
                 }
             } else if let subscriptDecl = decl.as(SubscriptDeclSyntax.self) {
-                if let fn = makeDynamicMemberSubscript(subscriptDecl, owner: name, scope: scope) {
-                    dynamicMemberSubscript = fn
-                }
+                dynamicMemberSubscript = try makeDynamicMemberSubscript(
+                    subscriptDecl, owner: name, scope: scope, existing: dynamicMemberSubscript
+                )
+            } else {
+                throw unsupportedMember(decl)
             }
         }
 
