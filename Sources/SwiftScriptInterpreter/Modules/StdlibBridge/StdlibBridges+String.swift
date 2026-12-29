@@ -120,7 +120,7 @@ extension StdlibBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return .string(try await String(contentsOfFile: arg0))
+            return .string(try String(contentsOfFile: arg0))
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -136,7 +136,7 @@ extension StdlibBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return .string(try await String(contentsOf: arg0))
+            return .string(try String(contentsOf: arg0))
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -251,7 +251,7 @@ extension StdlibBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return .string(try await String(contentsOfFile: arg0, encoding: try unboxOpaque(args[1], as: String.Encoding.self, typeName: "String.Encoding")))
+            return .string(try String(contentsOfFile: arg0, encoding: try unboxOpaque(args[1], as: String.Encoding.self, typeName: "String.Encoding")))
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -267,7 +267,7 @@ extension StdlibBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return .string(try await String(contentsOf: arg0, encoding: try unboxOpaque(args[1], as: String.Encoding.self, typeName: "String.Encoding")))
+            return .string(try String(contentsOf: arg0, encoding: try unboxOpaque(args[1], as: String.Encoding.self, typeName: "String.Encoding")))
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -348,7 +348,7 @@ extension StdlibBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.write(to: arg0, atomically: try unboxBool(args[1]), encoding: try unboxOpaque(args[2], as: String.Encoding.self, typeName: "String.Encoding"))
+            try recv.write(to: arg0, atomically: try unboxBool(args[1]), encoding: try unboxOpaque(args[2], as: String.Encoding.self, typeName: "String.Encoding"))
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -366,7 +366,7 @@ extension StdlibBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.write(to: arg0, atomically: try unboxBool(args[1]), encoding: try unboxOpaque(args[2], as: String.Encoding.self, typeName: "String.Encoding"))
+            try recv.write(to: arg0, atomically: try unboxBool(args[1]), encoding: try unboxOpaque(args[2], as: String.Encoding.self, typeName: "String.Encoding"))
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))

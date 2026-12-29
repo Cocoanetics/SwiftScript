@@ -22,6 +22,11 @@ public final class Scope {
         return parent?.lookup(name)
     }
 
+    /// Variant of `lookup` that ignores enclosing scopes.
+    func lookupLocal(_ name: String) -> Binding? {
+        bindings[name]
+    }
+
     /// Variant of `lookup` that also returns the scope where the binding
     /// was found. Used to decide whether an outer-captured var should
     /// lose to an implicit-self field (priority depends on whether the

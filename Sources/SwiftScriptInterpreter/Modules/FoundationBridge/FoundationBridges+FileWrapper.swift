@@ -109,7 +109,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.matchesContents(of: arg0))
+        return .bool(recv.matchesContents(of: arg0))
     },
     "func FileWrapper.matchesContents()": .method { receiver, args in
         guard args.count == 1 else {
@@ -122,7 +122,7 @@ extension FoundationBridges {
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
-        return .bool(await recv.matchesContents(of: arg0))
+        return .bool(recv.matchesContents(of: arg0))
     },
     "func FileWrapper.addFileWrapper(_:)": .method { receiver, args in
         guard args.count == 1 else {
@@ -185,7 +185,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return boxOpaque(try await FileWrapper(url: arg0), typeName: "FileWrapper")
+            return boxOpaque(try FileWrapper(url: arg0), typeName: "FileWrapper")
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -201,7 +201,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            return boxOpaque(try await FileWrapper(url: arg0, options: try unboxOpaque(args[1], as: FileWrapper.ReadingOptions.self, typeName: "FileWrapper.ReadingOptions")), typeName: "FileWrapper")
+            return boxOpaque(try FileWrapper(url: arg0, options: try unboxOpaque(args[1], as: FileWrapper.ReadingOptions.self, typeName: "FileWrapper.ReadingOptions")), typeName: "FileWrapper")
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
@@ -218,7 +218,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.read(from: arg0)
+            try recv.read(from: arg0)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -236,7 +236,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.read(from: arg0)
+            try recv.read(from: arg0)
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -254,7 +254,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.read(from: arg0, options: try unboxOpaque(args[1], as: FileWrapper.ReadingOptions.self, typeName: "FileWrapper.ReadingOptions"))
+            try recv.read(from: arg0, options: try unboxOpaque(args[1], as: FileWrapper.ReadingOptions.self, typeName: "FileWrapper.ReadingOptions"))
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -286,7 +286,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.write(to: arg0, options: try unboxOpaque(args[1], as: FileWrapper.WritingOptions.self, typeName: "FileWrapper.WritingOptions"), originalContentsURL: try unboxOptionalValue(args[2]).map { try unboxOpaque($0, as: URL.self, typeName: "URL") })
+            try recv.write(to: arg0, options: try unboxOpaque(args[1], as: FileWrapper.WritingOptions.self, typeName: "FileWrapper.WritingOptions"), originalContentsURL: try unboxOptionalValue(args[2]).map { try unboxOpaque($0, as: URL.self, typeName: "URL") })
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
@@ -304,7 +304,7 @@ extension FoundationBridges {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
         }
         do {
-            try await recv.write(to: arg0, options: try unboxOpaque(args[1], as: FileWrapper.WritingOptions.self, typeName: "FileWrapper.WritingOptions"), originalContentsURL: try unboxOptionalValue(args[2]).map { try unboxOpaque($0, as: URL.self, typeName: "URL") })
+            try recv.write(to: arg0, options: try unboxOpaque(args[1], as: FileWrapper.WritingOptions.self, typeName: "FileWrapper.WritingOptions"), originalContentsURL: try unboxOptionalValue(args[2]).map { try unboxOpaque($0, as: URL.self, typeName: "URL") })
             return .void
         } catch {
             throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
