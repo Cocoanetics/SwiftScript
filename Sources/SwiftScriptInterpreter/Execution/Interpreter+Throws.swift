@@ -29,10 +29,13 @@ extension Interpreter {
     /// evaluator binding is still in scope here. An error that already
     /// carries a position (a script `throw` unwinding through the
     /// bridge, a pre-positioned RuntimeError) keeps its own.
+    ///
+    /// Host cancellation is never boxed: see ``hostCancellation(behind:)``.
     func callingBridge<T>(_ body: () async throws -> T) async throws -> T {
         do {
             return try await body()
         } catch let signal as UserThrowSignal {
+            if let cancellation = Self.hostCancellation(behind: signal) { throw cancellation }
             throw signal.positioned(at: Interpreter.evaluationOffset)
         } catch let control as ReturnSignal {
             throw control
@@ -49,6 +52,7 @@ extension Interpreter {
             // the host, so it is never boxed into a catchable value.
             throw sentinel
         } catch let runtime as RuntimeError {
+            if let cancellation = Self.hostCancellation(behind: runtime) { throw cancellation }
             // Position the error itself as well as the signal, so a host
             // that digs the RuntimeError back out of the opaque payload
             // can still ask it where it happened.
@@ -58,6 +62,7 @@ extension Interpreter {
                 offset: positioned.offset
             )
         } catch {
+            if let cancellation = Self.hostCancellation(behind: error) { throw cancellation }
             throw UserThrowSignal(
                 value: .opaque(typeName: "Error", value: error),
                 offset: Interpreter.evaluationOffset
@@ -75,13 +80,15 @@ extension Interpreter {
     /// keep terminating the script the way stock Swift's do. (The
     /// expression dispatcher still stamps the raw `RuntimeError` with
     /// its position on the way out.) `ScriptUncatchableError`s pass
-    /// through raw as well — host control flow, not script-visible.
+    /// through raw as well — host control flow, not script-visible —
+    /// and so does host cancellation.
     func callingBuiltin<T>(_ body: () async throws -> T) async throws -> T {
         do {
             return try await body()
         } catch let runtime as RuntimeError {
             throw runtime
         } catch let signal as UserThrowSignal {
+            if let cancellation = Self.hostCancellation(behind: signal) { throw cancellation }
             throw signal.positioned(at: Interpreter.evaluationOffset)
         } catch let control as ReturnSignal {
             throw control
@@ -96,11 +103,33 @@ extension Interpreter {
         } catch let sentinel as any ScriptUncatchableError {
             throw sentinel
         } catch {
+            if let cancellation = Self.hostCancellation(behind: error) { throw cancellation }
             throw UserThrowSignal(
                 value: .opaque(typeName: "Error", value: error),
                 offset: Interpreter.evaluationOffset
             )
         }
+    }
+
+    /// The `CancellationError` to raise in place of `error` when the host
+    /// has cancelled the task running the script, or nil when `error` is
+    /// an ordinary failure — issue #20.
+    ///
+    /// Cancellation is the embedder's kill switch, so like ``ScriptExit``
+    /// it must not become a value script `catch` / `try?` can absorb. It
+    /// arrives in three shapes: a raw `CancellationError`, one already
+    /// boxed by a bridge's own `do`/`catch`, or — once the task is
+    /// cancelled — whatever the interrupted API throws instead, such as
+    /// URLSession's `URLError.cancelled`.
+    static func hostCancellation(behind error: Error) -> CancellationError? {
+        if Task.isCancelled { return CancellationError() }
+        if let cancellation = error as? CancellationError { return cancellation }
+        if let signal = error as? UserThrowSignal,
+           case .opaque(_, let payload) = signal.value
+        {
+            return payload as? CancellationError
+        }
+        return nil
     }
 
     /// `throw expr` — evaluate the expression and raise it as a user

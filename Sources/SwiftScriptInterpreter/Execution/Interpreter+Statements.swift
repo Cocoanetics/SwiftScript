@@ -16,7 +16,11 @@ func paramIsInout(_ type: TypeSyntax) -> Bool {
 }
 
 extension Interpreter {
+    /// Every statement passes through here, so this is where a script
+    /// notices that the host cancelled its task. Loops check once per
+    /// iteration as well, since an empty body executes no statement.
     func execute(item: CodeBlockItemSyntax, in scope: Scope) async throws -> Value {
+        try Task.checkCancellation()
         do {
             switch item.item {
             case .decl(let decl):

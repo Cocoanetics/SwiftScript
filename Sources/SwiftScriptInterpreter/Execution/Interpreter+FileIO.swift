@@ -35,11 +35,8 @@ extension Interpreter {
         guard case .string(let path) = pathValue else {
             throw RuntimeError.invalid("String(contentsOfFile:): path must be String")
         }
-        let hostPath: String
-        do {
-            hostPath = try await authorizePath(path, for: .read)
-        } catch {
-            throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
+        let hostPath = try await callingBridge {
+            try await authorizePath(path, for: .read)
         }
         do {
             let s = try String(contentsOfFile: hostPath, encoding: .utf8)
@@ -216,7 +213,8 @@ extension Interpreter {
     }
 
     /// Shared sandbox-gate path used by every fast-path FileManager
-    /// dispatch. Wraps the denial as a `UserThrowSignal` so the call
+    /// dispatch. `callingBridge` wraps the denial as a `UserThrowSignal`
+    /// (and lets host control flow pass through) so the call
     /// site error path stays consistent with the auto-generated
     /// bridges. Returns the resolved host path — the caller's
     /// Foundation call must consume it, never the original spelling.
@@ -225,10 +223,6 @@ extension Interpreter {
         for intent: PathAccessIntent,
         methodName: String
     ) async throws -> String {
-        do {
-            return try await authorizePath(path, for: intent)
-        } catch {
-            throw UserThrowSignal(value: .opaque(typeName: "Error", value: error))
-        }
+        try await callingBridge { try await authorizePath(path, for: intent) }
     }
 }

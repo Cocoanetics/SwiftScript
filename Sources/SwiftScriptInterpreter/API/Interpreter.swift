@@ -228,6 +228,12 @@ public final class Interpreter: @unchecked Sendable {
     /// (URLSession, file I/O, …) actually suspend and resume rather than
     /// being faked. Returns the value of the last top-level expression,
     /// or `.void` if there were no expressions.
+    ///
+    /// Cancelling the surrounding `Task` stops the script, even a
+    /// compute-bound one: `eval` throws `CancellationError`, which script
+    /// `catch` / `try?` never see. Pending script `defer` bodies are
+    /// skipped. A host builtin that is already running stops only if it
+    /// cooperates with cancellation itself.
     @discardableResult
     public func eval(_ source: String, fileName: String = "<input>") async throws -> Value {
         // Refresh `CommandLine.arguments` from whichever of
@@ -258,6 +264,9 @@ public final class Interpreter: @unchecked Sendable {
         for item in result.sourceFile.statements {
             last = try await execute(item: item, in: rootScope)
         }
+        // Cancellation during the final statement has no later statement
+        // to surface at, and may have cut a `defer` short.
+        try Task.checkCancellation()
         return last
     }
 
