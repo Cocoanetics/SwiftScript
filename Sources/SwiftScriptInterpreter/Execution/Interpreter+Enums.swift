@@ -22,9 +22,10 @@ extension Interpreter {
         var cases: [EnumDef.Case] = []
         var methods: [String: Function] = [:]
         var staticMembers: [String: Value] = [:]
+        var staticGetters: [String: Function] = [:]
         var operatorNames: Set<String> = []
         // Static members live in a scope of their own, which static
-        // function bodies and initializers run in: bare names there find
+        // function bodies, getters and initializers run in: bare names there find
         // the enum's statics before same-named outer variables, but after
         // parameters and locals.
         let staticScope = Scope(parent: scope)
@@ -139,7 +140,7 @@ extension Interpreter {
                     // Stored under `methods` so the existing zero-arg
                     // member-access fallback in `lookupProperty` finds it.
                     if isStatic {
-                        staticMembers[propName] = .function(fn)
+                        staticGetters[propName] = fn
                     } else {
                         methods[propName] = fn
                     }
@@ -172,6 +173,11 @@ extension Interpreter {
         // `staticMembers` when the operands are enum values.
         for (memberName, value) in staticMembers where !operatorNames.contains(memberName) {
             staticScope.bind(memberName, value: value, mutable: false)
+        }
+        // After `staticMembers`, so a declared `allCases` replaces the
+        // synthesized one.
+        for (memberName, getter) in staticGetters {
+            staticScope.bindGetter(memberName, getter)
         }
         for (memberName, type, mutable, expr) in pendingStaticInits {
             // Checked here rather than in the walk: the annotation may name

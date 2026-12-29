@@ -116,7 +116,7 @@ extension Interpreter {
                 }
             }
             if let binding = nameOwner?.0 {
-                return binding.value
+                return try await read(binding)
             }
             // Implicit-Self static member: bare `total` inside a static
             // method resolves to `Self.total` (the type's static member).

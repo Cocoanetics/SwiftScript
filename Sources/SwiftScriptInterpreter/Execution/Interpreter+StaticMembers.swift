@@ -61,7 +61,10 @@ extension Interpreter {
             if let caseValue = enumCaseAccess(typeName: typeName, caseName: member) {
                 return caseValue
             }
-            if let v = def.staticScope.lookupLocal(member)?.value ?? def.staticMembers[member] {
+            if let binding = def.staticScope.lookupLocal(member) {
+                return try await read(binding)
+            }
+            if let v = def.staticMembers[member] {
                 return v
             }
         }
@@ -115,6 +118,14 @@ extension Interpreter {
         default:
             throw RuntimeError.invalid("type '\(typeName)' has no member '\(member)'")
         }
+    }
+
+    /// The value of `binding`, running the getter of a computed property.
+    func read(_ binding: Scope.Binding) async throws -> Value {
+        guard binding.isGetter, case .function(let getter) = binding.value else {
+            return binding.value
+        }
+        return try await invoke(getter, args: [])
     }
 
     private func staticIntRandom() -> Value {

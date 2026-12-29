@@ -380,7 +380,7 @@ extension Interpreter {
                     at: binding.positionAfterSkippingLeadingTrivia.utf8Offset
                 )
             }
-            raw = outer.value
+            raw = try await read(outer)
         }
 
         guard case .optional(let inner) = raw else {

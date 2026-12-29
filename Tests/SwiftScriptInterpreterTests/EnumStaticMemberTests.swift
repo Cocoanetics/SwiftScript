@@ -205,3 +205,129 @@ struct EnumStaticMemberTests {
         #expect(offset == 20)
     }
 }
+
+/// Regression coverage for issue #31: reading a computed static property
+/// of an enum runs its getter instead of returning it.
+@Suite("Computed static enum members (issue #31)")
+struct EnumComputedStaticTests {
+    private func eval(_ source: String) async throws -> Value {
+        try await Interpreter().eval(source)
+    }
+
+    @Test(arguments: ["{ 5 }", "{ return 5 }", "{ get { 5 } }"])
+    func computedStaticReturnsValue(accessor: String) async throws {
+        let r = try await eval("""
+            enum E { static var y: Int \(accessor) }
+            E.y
+            """)
+        #expect(r == .int(5))
+    }
+
+    @Test func getterReadsSiblings() async throws {
+        let r = try await eval("""
+            let x = 100
+            enum E {
+                static var all: Int { x + later + f() }
+                static let x = 1
+                static var later: Int { E.x + 1 }
+                static func f() -> Int { 10 }
+            }
+            E.all
+            """)
+        #expect(r == .int(13))
+    }
+
+    @Test func staticFuncAndInitializerReadComputed() async throws {
+        let r = try await eval("""
+            let y = 100
+            enum E {
+                static let stored = y + 1
+                static var y: Int { 5 }
+                static func f() -> Int { y * 2 }
+            }
+            (E.stored, E.f())
+            """)
+        #expect(r == .tuple([.int(6), .int(10)], labels: [nil, nil]))
+    }
+
+    @Test func getterRunsOnEveryRead() async throws {
+        let r = try await eval("""
+            enum E {
+                static var n = 1
+                static var doubled: Int { n * 2 }
+            }
+            let before = E.doubled
+            E.n = 5
+            (before, E.doubled)
+            """)
+        #expect(r == .tuple([.int(2), .int(10)], labels: [nil, nil]))
+    }
+
+    @Test func getterCoercesToDeclaredType() async throws {
+        let r = try await eval("""
+            enum E { static var y: Double { 5 } }
+            E.y
+            """)
+        #expect(r == .double(5))
+    }
+
+    @Test func getterReturnsOwnCase() async throws {
+        let r = try await eval("""
+            enum Level {
+                case low, high
+                static var fallback: Level { Level.high }
+            }
+            Level.fallback
+            """)
+        #expect(r == .enumValue(typeName: "Level", caseName: "high", associatedValues: []))
+    }
+
+    @Test func optionalBindingShorthandRunsGetter() async throws {
+        let r = try await eval("""
+            enum E {
+                static var y: Int? { 5 }
+                static func f() -> Int {
+                    if let y { return y }
+                    return 0
+                }
+            }
+            E.f()
+            """)
+        #expect(r == .int(5))
+    }
+
+    @Test func computedClosureIsCallable() async throws {
+        let r = try await eval("""
+            enum E {
+                static var twice: (Int) -> Int { { n in n * 2 } }
+                static func f() -> Int { twice(4) }
+            }
+            (E.twice(3), E.f())
+            """)
+        #expect(r == .tuple([.int(6), .int(8)], labels: [nil, nil]))
+    }
+
+    @Test func declaredAllCasesReplacesSynthesized() async throws {
+        let r = try await eval("""
+            enum Level: CaseIterable {
+                case low, high
+                static var allCases: [Level] { [Level.high] }
+            }
+            Level.allCases.count
+            """)
+        #expect(r == .int(1))
+    }
+
+    @Test(arguments: ["E.y = 2", "E.y += 1", "E.set()"])
+    func writingGetOnlyStaticFails(statement: String) async throws {
+        await #expect(throws: RuntimeError.self) {
+            _ = try await eval("""
+                enum E {
+                    static var y: Int { 5 }
+                    static func set() { y = 2 }
+                }
+                \(statement)
+                """)
+        }
+    }
+}
